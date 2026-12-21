@@ -20,6 +20,26 @@ public static class DiskMeasurer
         public int Names;
     }
 
+    /// <summary>Suma archivos y carpetas sueltos, sin seguir enlaces.</summary>
+    public static long MeasureAll(IEnumerable<string> paths, CancellationToken cancel, Action? onItem = null)
+    {
+        long bytes = 0;
+        foreach (string path in paths)
+        {
+            try
+            {
+                using FileHandle entry = FileHandle.OpenToInspect(path);
+                if (entry.IsLink) continue;
+                bytes += entry.IsDirectory ? MeasureRecoverable(path, cancel, onItem) : entry.DiskSize;
+            }
+            catch (Win32Exception)
+            {
+                // Desapareció o no se puede leer.
+            }
+        }
+        return bytes;
+    }
+
     /// <summary>
     /// Bytes que se liberarían al vaciar la carpeta. Un archivo con enlaces duros cuenta solo si todos
     /// sus nombres están dentro.

@@ -14,7 +14,7 @@ public sealed class ResultRow(ScanResult result, Action onSelectionChanged) : Ob
     public string Consequence => Result.Target.Consequence;
     public string Size => Result.Note is null ? SizeText.Format(Result.RecoverableBytes) : "—";
     public string? Note => Result.Note;
-    public bool CanSelect => Result.Note is null && Result.RecoverableBytes > 0 && Risk != RiskLevel.Protected;
+    public bool CanSelect => Result.CanClean;
 
     public bool IsSelected
     {

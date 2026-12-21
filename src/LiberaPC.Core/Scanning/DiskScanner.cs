@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
+using LiberaPC.Core.Cleaning;
 using LiberaPC.Core.Safety;
 
 namespace LiberaPC.Core.Scanning;
@@ -12,6 +13,20 @@ public static class DiskScanner
 
     /// <summary>Los resultados llegan por <paramref name="progress"/> según terminan, sin orden fijo.</summary>
     public static Task ScanAsync(IReadOnlyList<ScanTarget> targets, IProgress<ScanProgress> progress,
+        CancellationToken cancel, IToolRunner? tools = null)
+    {
+        List<ScanTarget> docker = targets.Where(t => t.Module == TargetCatalog.Docker).ToList();
+        Task files = ScanFilesAsync(targets.Except(docker).ToList(), progress, cancel);
+        return docker.Count == 0 ? files : Task.WhenAll(files, ScanDockerAsync());
+
+        async Task ScanDockerAsync()
+        {
+            foreach (ScanResult result in await DockerScanner.ScanAsync(docker, tools ?? new ToolRunner(), cancel).ConfigureAwait(false))
+                progress.Report(new ScanProgress(0, result));
+        }
+    }
+
+    private static Task ScanFilesAsync(IReadOnlyList<ScanTarget> targets, IProgress<ScanProgress> progress,
         CancellationToken cancel) => Task.Run(() =>
         {
             long seen = 0;
@@ -34,6 +49,8 @@ public static class DiskScanner
         try
         {
             if (target.Method == CleanMethod.RecycleBin) return new ScanResult(target, RecycleBin.GetSize());
+            if (target.Method == CleanMethod.None)
+                return new ScanResult(target, DiskMeasurer.MeasureAll(target.Parts ?? [], cancel, onItem));
             if (!Path.Exists(target.Path)) return new ScanResult(target, 0, "No existe en este equipo");
             if (PassesThroughLink(target.Path))
                 return new ScanResult(target, 0, "Es un enlace a otra carpeta: no se analiza");

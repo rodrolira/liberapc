@@ -5,7 +5,8 @@ namespace LiberaPC.Tests;
 /// <summary>Carpeta temporal propia de cada prueba. Nada fuera de ella se toca.</summary>
 internal sealed class TestFolder : IDisposable
 {
-    public string Root { get; } = Directory.CreateTempSubdirectory("LiberaPC.Tests.").FullName;
+    public string Root { get; } =
+        Directory.CreateDirectory(Path.Join(Path.GetTempPath(), $"LiberaPC.Tests.{Guid.NewGuid():N}")).FullName;
 
     private readonly List<string> _junctions = [];
 

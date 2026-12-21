@@ -32,6 +32,15 @@
             <TabItem Header="{Binding Development.Name}" Padding="16,8">
                 <modules:ModuleView DataContext="{Binding Development}" />
             </TabItem>
+            <TabItem Header="{Binding Docker.Name}" Padding="16,8">
+                <DockPanel>
+                    <modules:DockerGuideView DockPanel.Dock="Bottom" />
+                    <modules:ModuleView DataContext="{Binding Docker}" />
+                </DockPanel>
+            </TabItem>
+            <TabItem Header="{Binding Claude.Name}" Padding="16,8">
+                <modules:ModuleView DataContext="{Binding Claude}" />
+            </TabItem>
         </TabControl>
     </DockPanel>
 </Window>

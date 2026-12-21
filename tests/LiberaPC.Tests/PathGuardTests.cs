@@ -105,6 +105,7 @@ public sealed class PathGuardTests
     [DataRow(".claude")]
     [DataRow(@".claude\projects")]
     [DataRow(".claude-mem")]
+    [DataRow(@"AppData\Local\Claude-Data\claude_x\Cache")]
     public void NoAceptaLosDatosDeClaude(string relative)
     {
         string profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);

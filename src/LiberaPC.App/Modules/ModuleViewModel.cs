@@ -31,7 +31,7 @@ public sealed class ModuleViewModel : ObservableObject
         List<ResultRow> selected = Selected();
         SelectionText = selected.Count == 0
             ? "Nada seleccionado"
-            : $"{selected.Count} seleccionados · hasta {SizeText.Format(selected.Sum(r => r.Result.RecoverableBytes))}";
+            : $"{selected.Count} seleccionados · {SizeText.ForSelection(selected)}";
     }
 
     private List<ResultRow> Selected() => Main.Rows.Where(r => r.Module == Name && r.IsSelected).ToList();

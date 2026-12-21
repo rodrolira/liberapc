@@ -15,7 +15,8 @@ App de escritorio para Windows 10/11 (C#, WPF, MVVM, .NET 10) que analiza el dis
 
 Además:
 - Nunca borrar volúmenes de Docker ni `docker_data.vhdx`.
-- Nunca borrar configuración, credenciales, skills, memoria ni conversaciones de Claude.
+- Nunca borrar configuración, credenciales, skills, memoria ni conversaciones de Claude. `ClaudeCatalog` protege todo lo que no reconoce, y `%LOCALAPPDATA%\Claude-Data` es solo informativa.
+- Docker: consultar sin iniciarlo, y siempre con contexto y constructor `desktop-linux` explícitos.
 
 ## Cómo se aplican en el código
 

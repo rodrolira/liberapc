@@ -7,7 +7,7 @@ public partial class ConfirmWindow : Window
     private ConfirmWindow(IReadOnlyList<ResultRow> rows)
     {
         InitializeComponent();
-        Heading.Text = $"Vas a liberar hasta {SizeText.Format(rows.Sum(r => r.Result.RecoverableBytes))}";
+        Heading.Text = $"Vas a liberar {SizeText.ForSelection(rows)}";
         Items.ItemsSource = rows;
     }
 

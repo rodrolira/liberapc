@@ -235,7 +235,7 @@ public sealed class CleanupServiceTests
     [TestMethod]
     public void TodoComandoOficialIndicaSuCarpeta()
     {
-        var folders = new UserFolders(_folder.At("Temp"), _folder.At("Local"), _folder.At("Perfil"));
+        var folders = new UserFolders(_folder.At("Temp"), _folder.At("Local"), _folder.At("Roaming"), _folder.At("Perfil"));
         foreach (ScanTarget target in TargetCatalog.For(folders).Where(t => t.Method == CleanMethod.OfficialCommand))
             StringAssert.Contains(target.Command!.ToString(), _folder.Root, target.Name);
     }

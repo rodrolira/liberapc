@@ -69,6 +69,10 @@ public sealed class CleanupService(string logFolder, IToolRunner tools, Func<lon
                     if (!simulate) emptyRecycleBin();
                     return (Outcome(true, result.RecoverableBytes,
                         simulate ? "Se vaciaría la Papelera." : "Papelera vaciada."), [], false);
+                case CleanMethod.None:
+                    throw new InvalidOperationException("LiberaPC no borra este elemento.");
+                case CleanMethod.DockerBuildCache:
+                    return (await PruneDockerAsync(result, simulate, Outcome, cancel), [], false);
                 case CleanMethod.OfficialCommand:
                     return (await RunToolAsync(result, simulate, Outcome, cancel), [], false);
                 default:
@@ -98,6 +102,20 @@ public sealed class CleanupService(string logFolder, IToolRunner tools, Func<lon
         return (new CleanupOutcome(target, simulate, true, report.FreedBytes, detail,
                 [.. plan.Skipped, .. report.Skipped]),
             report.Processed, report.Cancelled);
+    }
+
+    /// <summary>Solo la caché de compilación. Informa 0 bytes porque Windows no los recupera hasta compactar.</summary>
+    private async Task<CleanupOutcome> PruneDockerAsync(ScanResult result, bool simulate,
+        Func<bool, long, string, CleanupOutcome> outcome, CancellationToken cancel)
+    {
+        ToolCommand command = result.Target.Command ?? throw new InvalidOperationException("Falta el comando oficial.");
+        if (tools.Find(command.Tool) is not { } executable) return outcome(false, 0, "Saltado: Docker no está instalado.");
+        if (simulate) return outcome(true, 0, $"Se vaciaría la caché dentro de Docker. Se ejecutaría: {command}");
+
+        ToolResult run = await tools.RunAsync(executable, command, cancel);
+        return run.ExitCode == 0
+            ? outcome(true, 0, "Caché vaciada dentro de Docker. Para recuperar el espacio en Windows, sigue la guía de compactación.")
+            : outcome(false, 0, $"Docker terminó con el error {run.ExitCode}: {run.Output}");
     }
 
     /// <summary>Entre el análisis y el borrado se pudo instalar un proyecto que necesita ese navegador.</summary>

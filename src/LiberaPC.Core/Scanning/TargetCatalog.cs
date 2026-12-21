@@ -2,18 +2,19 @@ using LiberaPC.Core.Cleaning;
 
 namespace LiberaPC.Core.Scanning;
 
-public sealed record UserFolders(string Temp, string LocalAppData, string Profile)
+public sealed record UserFolders(string Temp, string LocalAppData, string RoamingAppData, string Profile)
 {
     public static UserFolders Current() => new(
         Path.TrimEndingDirectorySeparator(Path.GetTempPath()),
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
         Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
 }
 
 /// <summary>Qué se analiza, con su riesgo y su explicación.</summary>
 public static class TargetCatalog
 {
-    public const string Temporary = "Temporales", Development = "Desarrollo";
+    public const string Temporary = "Temporales", Development = "Desarrollo", Docker = "Docker", Claude = "Claude";
     /// <summary>Si otro programa usa uv, no esperar los 5 minutos que trae por defecto.</summary>
     private const string UvLockSeconds = "20";
     private static readonly TimeSpan TempMinAge = TimeSpan.FromDays(3);
@@ -68,6 +69,8 @@ public static class TargetCatalog
             new(Development, "Playwright: versiones antiguas", Local("ms-playwright"), RiskLevel.Safe,
                 "Se quitan los navegadores que ya no usa ningún proyecto; Playwright los descargará si hacen falta.",
                 CleanMethod.UnusedPlaywright),
+            .. DockerScanner.Targets(folders),
+            .. ClaudeCatalog.For(folders),
         ];
     }
 }

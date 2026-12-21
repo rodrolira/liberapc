@@ -62,7 +62,8 @@ public static class SafetyRules
         ];
         string[] inLocal =
         [
-            "Programs", @"Docker\wsl",
+            // El README de Claude-Data pide no borrar nada de ella a mano.
+            "Programs", @"Docker\wsl", "Claude-Data",
             @"Microsoft\Credentials", @"Microsoft\Vault",
             @"Google\Chrome\User Data", @"Microsoft\Edge\User Data", @"BraveSoftware\Brave-Browser\User Data",
         ];

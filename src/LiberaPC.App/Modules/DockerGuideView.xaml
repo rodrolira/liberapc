@@ -1,0 +1,28 @@
+<UserControl x:Class="LiberaPC.App.Modules.DockerGuideView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Expander Header="Guía para compactar el disco de Docker" Margin="0,12,0,0">
+        <ScrollViewer MaxHeight="300" VerticalScrollBarVisibility="Auto" Margin="0,8,0,0">
+            <StackPanel>
+                <StackPanel.Resources>
+                    <Style TargetType="TextBlock">
+                        <Setter Property="TextWrapping" Value="Wrap" />
+                        <Setter Property="Margin" Value="0,0,0,6" />
+                    </Style>
+                </StackPanel.Resources>
+                <TextBlock Text="LiberaPC no ejecuta estos pasos: los haces tú. Compactar no borra tus datos, pero antes conviene tener copia de los volúmenes importantes. Puede recuperar menos espacio del estimado." />
+                <TextBlock Text="1. Con Docker abierto, vacía la caché de compilación desde esta pestaña si no la necesitas." />
+                <TextBlock Text="2. Cierra Docker Desktop: icono junto al reloj, clic derecho, Quit Docker Desktop." />
+                <TextBlock Text="3. Guarda tu trabajo en WSL: el siguiente paso cierra todas sus distribuciones." />
+                <TextBlock Text="4. Abre Terminal como administrador y ejecuta: wsl --shutdown" />
+                <TextBlock Text="5. En la misma ventana ejecuta diskpart y pega estas líneas una por una. Si alguna da error, no sigas; si «attach» ya se había ejecutado, escribe detach vdisk, y después exit:" />
+                <TextBox Text="{Binding CompactScript, Mode=OneWay}" IsReadOnly="True" FontFamily="Consolas" Padding="8"
+                         AutomationProperties.Name="Comandos para diskpart" />
+                <Button Content="Co_piar comandos" Command="{Binding CopyGuideCommand}" HorizontalAlignment="Left" Padding="12,4" Margin="0,8" />
+                <TextBlock Text="Si moviste el disco en Docker Desktop (Settings &gt; Resources), cambia la ruta de «select vdisk»." />
+                <TextBlock Text="6. Si el proceso se interrumpió tras «attach», vuelve a seleccionar el disco y ejecuta: detach vdisk" />
+                <TextBlock Text="7. Abre Docker Desktop, comprueba que todo funciona y pulsa Analizar para ver el nuevo tamaño." />
+            </StackPanel>
+        </ScrollViewer>
+    </Expander>
+</UserControl>

@@ -127,7 +127,7 @@ public sealed class DiskScannerTests
     [TestMethod]
     public void ElCatalogoSoloContieneRutasDelUsuarioYExplicaCadaUna()
     {
-        var folders = new UserFolders(_folder.At("Temp"), _folder.At("Local"), _folder.At("Perfil"));
+        var folders = new UserFolders(_folder.At("Temp"), _folder.At("Local"), _folder.At("Roaming"), _folder.At("Perfil"));
         foreach (ScanTarget target in TargetCatalog.For(folders))
         {
             Assert.IsGreaterThan(20, target.Consequence.Length, target.Name);

@@ -28,6 +28,9 @@ public sealed class MainViewModel : ObservableObject
         _confirm = confirm;
         Temporary = new ModuleViewModel(TargetCatalog.Temporary, this);
         Development = new ModuleViewModel(TargetCatalog.Development, this);
+        Docker = new ModuleViewModel(TargetCatalog.Docker, this);
+        Claude = new ModuleViewModel(TargetCatalog.Claude, this);
+        CopyGuideCommand = new RelayCommand(CopyGuide, () => true);
         OpenLogCommand = new RelayCommand(OpenLog, () => _logPath is not null);
         ScanCommand = new RelayCommand(async () => await ScanAsync(), () => !IsBusy);
         CancelCommand = new RelayCommand(() => _cancel?.Cancel(), () => IsBusy && _cancel is { IsCancellationRequested: false });
@@ -40,6 +43,10 @@ public sealed class MainViewModel : ObservableObject
     public ObservableCollection<ResultRow> Rows { get; } = [];
     public ModuleViewModel Temporary { get; }
     public ModuleViewModel Development { get; }
+    public ModuleViewModel Docker { get; }
+    public ModuleViewModel Claude { get; }
+    public ICommand CopyGuideCommand { get; }
+    public string CompactScript { get; } = DockerGuide.DiskpartScript(UserFolders.Current());
 
     public bool IsCleaning { get; private set; }
 
@@ -147,14 +154,14 @@ public sealed class MainViewModel : ObservableObject
     private static string Describe(CleanupReport report)
     {
         string size = SizeText.Format(report.FreedBytes);
-        string text = report.Simulated
-            ? $"Simulación terminada: se liberarían hasta {size}. No se ha borrado nada."
-            : $"Limpieza terminada: liberados unos {size}.";
+        bool onlyDocker = report.Outcomes.All(o => o.Target.Method == CleanMethod.DockerBuildCache);
+        string text = report.Simulated ? "Simulación terminada, no se ha borrado nada." : "Limpieza terminada.";
+        if (!onlyDocker) text += report.Simulated ? $" Se liberarían hasta {size}." : $" Liberados unos {size}.";
         if (report.Cancelled) text = "Cancelado antes de terminar. " + text;
         int skipped = report.Outcomes.Sum(o => o.Skipped.Count);
         if (skipped > 0) text += $" {skipped:N0} elementos se conservan por ser recientes, estar protegidos o en uso.";
-        foreach (CleanupOutcome failed in report.Outcomes.Where(o => !o.Succeeded))
-            text += $"\n{failed.Target.Name}: {failed.Detail}";
+        foreach (CleanupOutcome item in report.Outcomes.Where(o => !o.Succeeded || o.Target.Method == CleanMethod.DockerBuildCache))
+            text += $"\n{item.Target.Name}: {item.Detail}";
         if (report.LogHasGaps) text += "\nEl registro está incompleto porque no se pudo escribir en el disco.";
         return text;
     }
@@ -165,6 +172,11 @@ public sealed class MainViewModel : ObservableObject
         foreach (CleanupOutcome outcome in report.Outcomes)
         {
             int index = Rows.ToList().FindIndex(r => r.Result.Target == outcome.Target);
+            if (outcome.Target.Method == CleanMethod.DockerBuildCache)
+            {
+                Rows[index] = new ResultRow(new ScanResult(outcome.Target, 0, outcome.Detail), RefreshModules);
+                continue;
+            }
             string note = $"{(outcome.Succeeded ? "Limpiado" : "Sin terminar")}: {SizeText.Format(outcome.FreedBytes)} liberados. Analiza de nuevo para actualizar.";
             Rows[index] = new ResultRow(new ScanResult(outcome.Target, 0, note), RefreshModules);
         }
@@ -191,7 +203,19 @@ public sealed class MainViewModel : ObservableObject
     {
         Temporary.Refresh();
         Development.Refresh();
+        Docker.Refresh();
+        Claude.Refresh();
         CommandManager.InvalidateRequerySuggested();
+    }
+
+    private void CopyGuide()
+    {
+        try
+        {
+            System.Windows.Clipboard.SetText(CompactScript);
+            Status = "Comandos copiados. LiberaPC no los ejecuta: pégalos tú en diskpart.";
+        }
+        catch (System.Runtime.InteropServices.ExternalException) { Status = "Otro programa está usando el portapapeles. Inténtalo de nuevo."; }
     }
 
     private void OpenLog()
@@ -212,7 +236,7 @@ public sealed class MainViewModel : ObservableObject
 
     private void ShowRecoverable()
     {
-        long Sum(RiskLevel risk) => Rows.Where(r => r.Risk == risk).Sum(r => r.Result.RecoverableBytes);
+        long Sum(RiskLevel risk) => Rows.Where(r => r.Risk == risk && r.Result.FreesWindowsSpace).Sum(r => r.Result.RecoverableBytes);
         long safe = Sum(RiskLevel.Safe), review = Sum(RiskLevel.Review);
         Recoverable = SizeText.Format(safe + review);
         Breakdown = $"{SizeText.Format(safe)} seguro · {SizeText.Format(review)} por revisar";
