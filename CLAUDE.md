@@ -39,4 +39,5 @@ Además:
 dotnet build
 dotnet test
 dotnet run --project src/LiberaPC.App
+dotnet publish src/LiberaPC.App -o publish   # crea publish/LiberaPC.exe
 ```

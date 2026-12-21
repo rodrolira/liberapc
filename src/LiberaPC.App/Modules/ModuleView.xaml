@@ -5,7 +5,7 @@
         <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
             <Button DockPanel.Dock="Right" Command="{Binding CleanCommand}" Padding="20,8" VerticalAlignment="Center">
                 <Button.Style>
-                    <Style TargetType="Button">
+                    <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                         <Setter Property="Content" Value="_Borrar selección…" />
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding Main.IsSimulation}" Value="True">

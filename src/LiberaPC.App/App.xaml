@@ -3,6 +3,12 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              StartupUri="MainWindow.xaml">
     <Application.Resources>
+        <ResourceDictionary>
+        <ResourceDictionary.MergedDictionaries>
+            <!-- Tema de Windows 11 incluido en WPF; sigue el modo claro u oscuro del sistema. -->
+            <ResourceDictionary Source="pack://application:,,,/PresentationFramework.Fluent;component/Themes/Fluent.xaml" />
+        </ResourceDictionary.MergedDictionaries>
+
         <Style x:Key="RiskBadge" TargetType="Border">
             <Setter Property="CornerRadius" Value="4" />
             <Setter Property="Padding" Value="8,3" />
@@ -34,7 +40,7 @@
                 </Border>
                 <StackPanel Grid.Column="2">
                     <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
-                    <TextBlock Text="{Binding Consequence}" TextWrapping="Wrap" Foreground="#555B66" />
+                    <TextBlock Text="{Binding Consequence}" TextWrapping="Wrap" />
                     <TextBlock x:Name="NoteText" Text="{Binding Note}" TextWrapping="Wrap" FontStyle="Italic" />
                 </StackPanel>
                 <TextBlock Grid.Column="3" Text="{Binding Size}" FontWeight="SemiBold"
@@ -51,13 +57,13 @@
         </DataTemplate>
 
         <!-- Con Tag="Selectable" muestra las casillas. -->
-        <Style x:Key="ResultList" TargetType="ListView">
+        <Style x:Key="ResultList" TargetType="ListView" BasedOn="{StaticResource {x:Type ListView}}">
             <Setter Property="ItemTemplate" Value="{StaticResource ResultTemplate}" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
             <Setter Property="ItemContainerStyle">
                 <Setter.Value>
-                    <Style TargetType="ListViewItem">
+                    <Style TargetType="ListViewItem" BasedOn="{StaticResource {x:Type ListViewItem}}">
                         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
                         <Setter Property="Focusable" Value="False" />
                         <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
@@ -65,5 +71,6 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        </ResourceDictionary>
     </Application.Resources>
 </Application>

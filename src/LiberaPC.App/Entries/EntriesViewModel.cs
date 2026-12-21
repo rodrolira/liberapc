@@ -16,6 +16,8 @@ public abstract class EntriesViewModel : ObservableObject
     public abstract string Name { get; }
     public abstract string Hint { get; }
     public abstract string LoadText { get; }
+    /// <summary>Con la primera letra como tecla de acceso.</summary>
+    public string AccessLoadText => "_" + LoadText;
     /// <summary>Solo tiene sentido si la pestaña puede cambiar algo.</summary>
     public virtual bool ShowsSimulation => false;
     public MainViewModel Main { get; }

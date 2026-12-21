@@ -5,11 +5,15 @@
         xmlns:entries="clr-namespace:LiberaPC.App.Entries"
         xmlns:modules="clr-namespace:LiberaPC.App.Modules"
         Title="LiberaPC" Height="760" Width="1040" MinHeight="520" MinWidth="760"
-        WindowStartupLocation="CenterScreen" Background="#F5F6F8" FontSize="14" Language="es-ES">
+        WindowStartupLocation="CenterScreen" FontSize="14" Language="es-ES">
     <DockPanel Margin="24">
         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                <Button Content="_Analizar" Command="{Binding ScanCommand}" Padding="20,8" IsDefault="True" />
+                <!-- El estilo de acento no interpreta el guion bajo: AccessText conserva la tecla de acceso. -->
+                <Button Command="{Binding ScanCommand}" Style="{DynamicResource AccentButtonStyle}" Padding="20,8" IsDefault="True"
+                        AutomationProperties.Name="Analizar">
+                    <AccessText Text="_Analizar" />
+                </Button>
                 <Button Content="_Cancelar" Command="{Binding CancelCommand}" Padding="20,8" Margin="8,0,0,0" IsCancel="True" />
             </StackPanel>
             <TextBlock Text="LiberaPC" FontSize="28" FontWeight="SemiBold" />

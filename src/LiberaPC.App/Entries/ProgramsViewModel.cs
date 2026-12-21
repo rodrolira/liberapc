@@ -12,7 +12,7 @@ public sealed class ProgramsViewModel(MainViewModel main, Uninstaller uninstalle
     private const string Unknown = "desconocido";
 
     public override string Name => "Programas";
-    public override string LoadText => "_Buscar programas";
+    public override string LoadText => "Buscar programas";
     public override bool ShowsSimulation => true;
     public override string Hint =>
         "El último inicio es el que Windows registró desde el menú o el Explorador; el programa pudo usarse después de otra forma. " +

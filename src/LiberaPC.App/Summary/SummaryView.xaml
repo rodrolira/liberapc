@@ -3,13 +3,12 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <UserControl.Resources>
         <Style x:Key="Card" TargetType="Border">
-            <Setter Property="Background" Value="White" />
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="8" />
             <Setter Property="Padding" Value="16,12" />
             <Setter Property="Margin" Value="0,0,12,0" />
-        </Style>
-        <Style x:Key="Label" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="#555B66" />
         </Style>
         <Style x:Key="Figure" TargetType="TextBlock">
             <Setter Property="FontSize" Value="24" />
@@ -21,27 +20,27 @@
         <UniformGrid DockPanel.Dock="Top" Columns="4" Margin="0,0,-12,12">
             <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <TextBlock Text="Espacio total" Style="{StaticResource Label}" />
+                    <TextBlock Text="Espacio total" />
                     <TextBlock Text="{Binding Total}" Style="{StaticResource Figure}" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <TextBlock Text="Usado" Style="{StaticResource Label}" />
+                    <TextBlock Text="Usado" />
                     <TextBlock Text="{Binding Used}" Style="{StaticResource Figure}" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <TextBlock Text="Libre" Style="{StaticResource Label}" />
+                    <TextBlock Text="Libre" />
                     <TextBlock Text="{Binding Free}" Style="{StaticResource Figure}" />
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <TextBlock Text="Recuperable (máximo estimado)" Style="{StaticResource Label}" />
+                    <TextBlock Text="Recuperable (máximo estimado)" />
                     <TextBlock Text="{Binding Recoverable}" Style="{StaticResource Figure}" />
-                    <TextBlock Text="{Binding Breakdown}" Style="{StaticResource Label}" FontSize="12" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding Breakdown}" FontSize="12" TextWrapping="Wrap" />
                 </StackPanel>
             </Border>
         </UniformGrid>

@@ -11,7 +11,7 @@ public sealed class LargeFilesViewModel(MainViewModel main) : EntriesViewModel(m
     private const int MaxFiles = 50;
 
     public override string Name => "Archivos grandes";
-    public override string LoadText => "_Buscar archivos grandes";
+    public override string LoadText => "Buscar archivos grandes";
     public override string Hint => $"Los {MaxFiles} archivos que más ocupan en tus discos. LiberaPC solo abre su ubicación: no los borra.";
 
     protected override async Task<string> LoadAsync(CancellationToken cancel)
