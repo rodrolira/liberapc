@@ -26,7 +26,9 @@ public sealed class ResultRow(ScanResult result, Action onSelectionChanged) : Ob
         }
     }
 
-    public string RiskText => Risk switch
+    public string RiskText => TextFor(Risk);
+
+    public static string TextFor(RiskLevel risk) => risk switch
     {
         RiskLevel.Safe => "SEGURO",
         RiskLevel.Review => "REVISAR",

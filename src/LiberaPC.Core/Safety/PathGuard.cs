@@ -8,7 +8,7 @@ public sealed record AllowedRoot(string Path, TimeSpan MinAge = default);
 /// <summary>Decide si una ruta se puede borrar. No modifica nada; ante la duda, bloquea.</summary>
 public sealed class PathGuard
 {
-    private const string AbletonInfo = "Ableton Project Info";
+    internal const string AbletonInfo = "Ableton Project Info";
 
     private readonly List<AllowedRoot> _allowed;
     private readonly List<string> _protected;

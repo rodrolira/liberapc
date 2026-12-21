@@ -2,9 +2,11 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
 using System.Windows.Input;
+using LiberaPC.App.Entries;
 using LiberaPC.App.Modules;
 using LiberaPC.App.Mvvm;
 using LiberaPC.Core.Cleaning;
+using LiberaPC.Core.Programs;
 using LiberaPC.Core.Scanning;
 
 namespace LiberaPC.App;
@@ -20,9 +22,10 @@ public sealed class MainViewModel : ObservableObject
     private string _total = "", _used = "", _free = "", _recoverable = "—", _breakdown = "Pulsa Analizar para calcularlo";
     private string _status = "Analizar solo lee: no borra ni cambia nada.";
     private double _usedPercent, _progress;
-    private bool _isBusy;
+    private bool _isBusy, _isIndeterminate;
 
-    public MainViewModel(CleanupService cleanup, Func<IReadOnlyList<ResultRow>, bool> confirm)
+    public MainViewModel(CleanupService cleanup, Func<IReadOnlyList<ResultRow>, bool> confirm,
+        Uninstaller uninstaller, Func<InstalledProgram, bool> confirmUninstall)
     {
         _cleanup = cleanup;
         _confirm = confirm;
@@ -30,6 +33,8 @@ public sealed class MainViewModel : ObservableObject
         Development = new ModuleViewModel(TargetCatalog.Development, this);
         Docker = new ModuleViewModel(TargetCatalog.Docker, this);
         Claude = new ModuleViewModel(TargetCatalog.Claude, this);
+        Programs = new ProgramsViewModel(this, uninstaller, confirmUninstall);
+        LargeFiles = new LargeFilesViewModel(this);
         CopyGuideCommand = new RelayCommand(CopyGuide, () => true);
         OpenLogCommand = new RelayCommand(OpenLog, () => _logPath is not null);
         ScanCommand = new RelayCommand(async () => await ScanAsync(), () => !IsBusy);
@@ -45,6 +50,8 @@ public sealed class MainViewModel : ObservableObject
     public ModuleViewModel Development { get; }
     public ModuleViewModel Docker { get; }
     public ModuleViewModel Claude { get; }
+    public ProgramsViewModel Programs { get; }
+    public LargeFilesViewModel LargeFiles { get; }
     public ICommand CopyGuideCommand { get; }
     public string CompactScript { get; } = DockerGuide.DiskpartScript(UserFolders.Current());
 
@@ -62,6 +69,27 @@ public sealed class MainViewModel : ObservableObject
     public double UsedPercent { get => _usedPercent; private set => Set(ref _usedPercent, value); }
     public double Progress { get => _progress; private set => Set(ref _progress, value); }
     public bool IsBusy { get => _isBusy; private set => Set(ref _isBusy, value); }
+
+    /// <summary>La duración no se puede prever.</summary>
+    public bool IsIndeterminate { get => _isIndeterminate; private set => Set(ref _isIndeterminate, value); }
+
+    public void Report(string status) => Status = status;
+
+    /// <summary>Ejecuta una búsqueda de solo lectura, con el botón Cancelar activo.</summary>
+    public async Task RunAsync(Func<CancellationToken, Task<string>> search)
+    {
+        using var cancel = new CancellationTokenSource();
+        Begin(cancel);
+        IsIndeterminate = true;
+        try { Status = await search(cancel.Token); }
+        catch (OperationCanceledException) { Status = "Búsqueda cancelada. No se ha modificado nada."; }
+        catch (Exception e) { Status = $"La búsqueda se detuvo por un error: {e.Message}"; }
+        finally
+        {
+            IsIndeterminate = false;
+            End();
+        }
+    }
 
     private async Task ScanAsync()
     {

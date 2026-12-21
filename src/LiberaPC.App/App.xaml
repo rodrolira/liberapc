@@ -3,6 +3,22 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              StartupUri="MainWindow.xaml">
     <Application.Resources>
+        <Style x:Key="RiskBadge" TargetType="Border">
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Padding" Value="8,3" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Background" Value="#5F6368" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding RiskText}" Value="SEGURO">
+                    <Setter Property="Background" Value="#1B6E3C" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding RiskText}" Value="REVISAR">
+                    <Setter Property="Background" Value="#9A4B00" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
         <DataTemplate x:Key="ResultTemplate">
             <Grid Margin="8">
                 <Grid.ColumnDefinitions>
@@ -13,8 +29,7 @@
                 </Grid.ColumnDefinitions>
                 <CheckBox x:Name="Check" IsChecked="{Binding IsSelected}" IsEnabled="{Binding CanSelect}" Visibility="Collapsed"
                           VerticalAlignment="Center" Margin="0,0,12,0" AutomationProperties.Name="{Binding Name}" />
-                <Border x:Name="Badge" Grid.Column="1" CornerRadius="4" Padding="8,3" Background="#5F6368"
-                        HorizontalAlignment="Left" VerticalAlignment="Center">
+                <Border Grid.Column="1" Style="{StaticResource RiskBadge}">
                     <TextBlock Text="{Binding RiskText}" Foreground="White" FontSize="11" FontWeight="SemiBold" />
                 </Border>
                 <StackPanel Grid.Column="2">
@@ -26,12 +41,6 @@
                            HorizontalAlignment="Right" VerticalAlignment="Center" />
             </Grid>
             <DataTemplate.Triggers>
-                <DataTrigger Binding="{Binding RiskText}" Value="SEGURO">
-                    <Setter TargetName="Badge" Property="Background" Value="#1B6E3C" />
-                </DataTrigger>
-                <DataTrigger Binding="{Binding RiskText}" Value="REVISAR">
-                    <Setter TargetName="Badge" Property="Background" Value="#9A4B00" />
-                </DataTrigger>
                 <DataTrigger Binding="{Binding Note}" Value="{x:Null}">
                     <Setter TargetName="NoteText" Property="Visibility" Value="Collapsed" />
                 </DataTrigger>

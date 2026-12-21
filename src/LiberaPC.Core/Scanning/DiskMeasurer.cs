@@ -15,6 +15,9 @@ public static class DiskMeasurer
         RecurseSubdirectories = true,
     };
 
+    /// <summary>Pocos hilos a propósito: el equipo debe seguir respondiendo durante el análisis.</summary>
+    internal static readonly int Threads = Math.Clamp(Environment.ProcessorCount / 2, 1, 4);
+
     private sealed class SharedFile
     {
         public int Names;
@@ -32,7 +35,7 @@ public static class DiskMeasurer
                 if (entry.IsLink) continue;
                 bytes += entry.IsDirectory ? MeasureRecoverable(path, cancel, onItem) : entry.DiskSize;
             }
-            catch (Win32Exception)
+            catch (Exception e) when (DiskScanner.IsReadError(e))
             {
                 // Desapareció o no se puede leer.
             }
@@ -54,11 +57,10 @@ public static class DiskMeasurer
         var shared = new ConcurrentDictionary<FileId, SharedFile>();
         long bytes = 0;
 
-        // Pocos hilos a propósito: el equipo debe seguir respondiendo durante el análisis.
         var options = new ParallelOptions
         {
             CancellationToken = cancel,
-            MaxDegreeOfParallelism = Math.Clamp(Environment.ProcessorCount / 2, 1, 4),
+            MaxDegreeOfParallelism = Threads,
         };
         Parallel.ForEach(files, options, path =>
         {

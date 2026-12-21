@@ -1,5 +1,4 @@
 using System.IO.Enumeration;
-using System.Runtime.InteropServices;
 
 namespace LiberaPC.Core.Safety;
 
@@ -84,21 +83,10 @@ public static class SafetyRules
             .Concat(inRoaming.Select(p => Path.Join(roaming, p)))
             .Concat(new[] { "OneDrive", "OneDriveConsumer", "OneDriveCommercial" }
                 .Select(name => Environment.GetEnvironmentVariable(name) ?? ""))
-            .Append(RelocatedDownloads())
+            // Descargas puede estar movida a otro disco.
+            .Append(KnownFolders.Get(KnownFolders.Downloads))
             .Where(Path.IsPathFullyQualified)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
     }
-
-    /// <summary>Descargas puede estar movida a otro disco y .NET no ofrece su ruta.</summary>
-    private static string RelocatedDownloads()
-    {
-        var downloads = new Guid("374DE290-123F-4565-9164-39C4925E467B");
-        int result = SHGetKnownFolderPath(in downloads, 0, 0, out nint buffer);
-        try { return result == 0 ? Marshal.PtrToStringUni(buffer) ?? "" : ""; }
-        finally { Marshal.FreeCoTaskMem(buffer); }
-    }
-
-    [DllImport("shell32.dll")]
-    private static extern int SHGetKnownFolderPath(in Guid folder, uint flags, nint token, out nint path);
 }

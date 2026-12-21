@@ -18,8 +18,10 @@ public sealed class CleanupService(string logFolder, IToolRunner tools, Func<lon
 {
     private static readonly IReadOnlyList<SkippedItem> NoSkipped = [];
 
-    public static CleanupService ForThisPc() => new(
-        Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LiberaPC", "registros"),
+    public static string DefaultLogFolder { get; } =
+        Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LiberaPC", "registros");
+
+    public static CleanupService ForThisPc() => new(DefaultLogFolder,
         new ToolRunner(), RecycleBin.GetSize, RecycleBin.Empty);
 
     /// <summary>
