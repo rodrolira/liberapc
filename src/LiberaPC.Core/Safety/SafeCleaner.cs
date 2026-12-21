@@ -8,6 +8,8 @@ public sealed class SafeCleaner(PathGuard guard)
     private const int ErrorFileNotFound = 2, ErrorPathNotFound = 3, ErrorAccessDenied = 5;
     private const int ErrorSharingViolation = 32, ErrorLockViolation = 33, ErrorDirNotEmpty = 145;
 
+    private const string ReadOnlyReason = "Es de solo lectura";
+
     private static readonly EnumerationOptions ListEverything = new()
     {
         AttributesToSkip = 0,
@@ -15,7 +17,7 @@ public sealed class SafeCleaner(PathGuard guard)
     };
 
     /// <summary>Prepara el resumen de lo que se borraría. Solo lee.</summary>
-    public CleanPlan Analyze(IEnumerable<string> targets, CancellationToken cancel = default)
+    public CleanPlan Analyze(IEnumerable<string> targets, CancellationToken cancel = default, Action? onItem = null)
     {
         guard.ForgetCachedFolders();
         var files = new List<CleanItem>();
@@ -28,11 +30,12 @@ public sealed class SafeCleaner(PathGuard guard)
         {
             cancel.ThrowIfCancellationRequested();
             if (!seen.Add(path)) continue;
+            onItem?.Invoke();
             try
             {
                 using FileHandle file = FileHandle.OpenToInspect(path);
                 bool isRoot = guard.IsAllowedRoot(path);
-                string? reason = LinkReason(path, file) ?? (isRoot ? null : guard.GetBlockReason(path));
+                string? reason = LinkReason(path, file) ?? (isRoot ? null : guard.GetBlockReason(path, useGitCache: true, isFile: !file.IsDirectory));
                 if (reason is not null)
                 {
                     skipped.Add(new SkippedItem(path, reason));
@@ -46,6 +49,7 @@ public sealed class SafeCleaner(PathGuard guard)
                 }
                 if (isRoot) continue;
                 if (IsTooRecent(path, file)) skipped.Add(new SkippedItem(path, "Demasiado reciente"));
+                else if (IsReadOnlyFile(file)) skipped.Add(new SkippedItem(path, ReadOnlyReason));
                 else (file.IsDirectory ? folders : files).Add(new CleanItem(path, file));
             }
             catch (Exception e) when (e is Win32Exception or IOException or UnauthorizedAccessException)
@@ -111,11 +115,14 @@ public sealed class SafeCleaner(PathGuard guard)
             if (file.LastWriteUtc != item.LastWriteUtc || file.Size != item.Size) return "Cambió después del resumen";
             if (IsTooRecent(item.Path, file)) return "Demasiado reciente";
         }
-        if (file.Attributes.HasFlag(FileAttributes.ReadOnly) && !file.IsDirectory) return "Es de solo lectura";
+        if (IsReadOnlyFile(file)) return ReadOnlyReason;
 
         if (!simulate) file.MarkForDeletion();
         return null;
     }
+
+    private static bool IsReadOnlyFile(FileHandle file) =>
+        !file.IsDirectory && file.Attributes.HasFlag(FileAttributes.ReadOnly);
 
     private static string? LinkReason(string path, FileHandle file)
     {

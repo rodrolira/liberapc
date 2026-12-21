@@ -165,7 +165,15 @@ public sealed class SafeCleanerTests
     {
         string file = _folder.File(@"permitida\a.tmp");
         File.SetAttributes(file, FileAttributes.ReadOnly);
-        Assert.HasCount(1, Delete(_cleaner.Analyze([_allowed])).Skipped);
+        CleanPlan plan = _cleaner.Analyze([_allowed]);
+        Assert.AreEqual(0, plan.EstimatedBytes);
+        Assert.HasCount(1, plan.Skipped);
+
+        // Pasa a solo lectura después del resumen.
+        File.SetAttributes(file, FileAttributes.Normal);
+        plan = _cleaner.Analyze([_allowed]);
+        File.SetAttributes(file, FileAttributes.ReadOnly);
+        Assert.HasCount(1, Delete(plan).Skipped);
         Assert.IsTrue(File.Exists(file));
     }
 

@@ -14,6 +14,8 @@ public sealed class PathGuard
     private readonly List<string> _protected;
 
     // ponytail: buscar *.als en cada carpeta es caro, así que se recuerda durante una operación.
+    // .git solo se recuerda al analizar; al borrar se comprueba siempre de nuevo.
+    private readonly ConcurrentDictionary<string, bool> _gitFolders = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentDictionary<string, bool> _abletonFolders = new(StringComparer.OrdinalIgnoreCase);
 
     public PathGuard(IEnumerable<AllowedRoot> allowedRoots, IEnumerable<string>? extraProtectedRoots = null)
@@ -43,7 +45,10 @@ public sealed class PathGuard
     }
 
     /// <summary>Motivo por el que la ruta está bloqueada, o null si se puede borrar.</summary>
-    public string? GetBlockReason(string path)
+    public string? GetBlockReason(string path) => GetBlockReason(path, useGitCache: false);
+
+    /// <param name="isFile">Si se sabe que es un archivo, no se busca un proyecto "dentro" de él.</param>
+    internal string? GetBlockReason(string path, bool useGitCache, bool isFile = false)
     {
         if (SyntaxProblem(path) is { } problem) return problem;
 
@@ -59,7 +64,7 @@ public sealed class PathGuard
         if (Array.Find(relative.Split('\\'), SafetyRules.IsProtectedName) is { } name)
             return $"Nombre protegido: {name}";
 
-        return ProjectReason(path, root);
+        return ProjectReason(isFile ? Path.GetDirectoryName(path)! : path, root, useGitCache);
     }
 
     public bool IsAllowedRoot(string path) => _allowed.Exists(r => SamePath(r.Path, path));
@@ -68,13 +73,20 @@ public sealed class PathGuard
     public TimeSpan MinAgeFor(string path) =>
         _allowed.Where(r => IsSameOrInside(path, r.Path)).Select(r => r.MinAge).DefaultIfEmpty().Max();
 
-    internal void ForgetCachedFolders() => _abletonFolders.Clear();
-
-    private string? ProjectReason(string path, string root)
+    internal void ForgetCachedFolders()
     {
-        for (string? dir = path; dir is not null; dir = Path.GetDirectoryName(dir))
+        _abletonFolders.Clear();
+        _gitFolders.Clear();
+    }
+
+    private static bool HasGit(string dir) => MayExist(Path.Join(dir, ".git"));
+
+    private string? ProjectReason(string start, string root, bool useGitCache)
+    {
+        for (string? dir = start; dir is not null; dir = Path.GetDirectoryName(dir))
         {
-            if (MayExist(Path.Join(dir, ".git"))) return $"Repositorio Git: {dir}";
+            bool hasGit = useGitCache ? _gitFolders.GetOrAdd(dir, HasGit) : HasGit(dir);
+            if (hasGit) return $"Repositorio Git: {dir}";
             if (_abletonFolders.GetOrAdd(dir, IsAbletonProject)) return $"Proyecto de Ableton: {dir}";
             if (SamePath(dir, root)) return null;
         }
@@ -82,19 +94,7 @@ public sealed class PathGuard
     }
 
     /// <summary>A diferencia de Path.Exists, un error de lectura cuenta como "existe".</summary>
-    private static bool MayExist(string path)
-    {
-        try
-        {
-            File.GetAttributes(path);
-            return true;
-        }
-        catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException) { return false; }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return !IsNotADirectory(e); }
-    }
-
-    /// <summary>Buscar algo "dentro" de un archivo normal no es un error de lectura.</summary>
-    private static bool IsNotADirectory(Exception e) => (e.HResult & 0xFFFF) == 267;
+    private static bool MayExist(string path) => FileHandle.MayExist(path);
 
     private static bool IsAbletonProject(string dir)
     {

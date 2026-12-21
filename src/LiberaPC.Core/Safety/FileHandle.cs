@@ -21,7 +21,10 @@ internal sealed class FileHandle : IDisposable
 
     private readonly SafeFileHandle _handle;
 
-    public string RealPath { get; }
+    private string? _realPath;
+
+    /// <summary>Válida solo mientras el archivo sigue abierto.</summary>
+    public string RealPath => _realPath ??= ReadRealPath(_handle);
     public FileAttributes Attributes { get; }
     public long Size { get; }
     /// <summary>Lo que ocupa en disco; menor que Size en archivos comprimidos o dispersos.</summary>
@@ -49,7 +52,6 @@ internal sealed class FileHandle : IDisposable
         LastWriteUtc = info.Written.ToUtc();
         DateTime created = info.Created.ToUtc();
         NewestUtc = created > LastWriteUtc ? created : LastWriteUtc;
-        RealPath = ReadRealPath(handle);
     }
 
     /// <summary>Abre para mirar, sin molestar a otros programas.</summary>
@@ -77,6 +79,15 @@ internal sealed class FileHandle : IDisposable
         return length == 0 || length >= buffer.Length ? path : StripPrefix(new string(buffer, 0, (int)length));
     }
 
+    /// <summary>Solo devuelve false si Windows confirma que no existe. Evita excepciones, que aquí serían lentas.</summary>
+    public static bool MayExist(string path)
+    {
+        const uint invalid = uint.MaxValue;
+        const int fileNotFound = 2, pathNotFound = 3, notADirectory = 267;
+        return GetFileAttributesW(LongPrefix + path) != invalid
+            || Marshal.GetLastPInvokeError() is not (fileNotFound or pathNotFound or notADirectory);
+    }
+
     private static FileHandle Open(string path, uint access, uint share)
     {
         // El prefijo impide que Windows normalice la ruta a otra distinta.
@@ -94,8 +105,13 @@ internal sealed class FileHandle : IDisposable
 
     private static string ReadRealPath(SafeFileHandle handle)
     {
-        char[] buffer = new char[32768];
+        char[] buffer = new char[512];
         uint length = GetFinalPathNameByHandleW(handle, buffer, (uint)buffer.Length, 0);
+        if (length >= buffer.Length)
+        {
+            buffer = new char[length + 1];
+            length = GetFinalPathNameByHandleW(handle, buffer, (uint)buffer.Length, 0);
+        }
         if (length == 0 || length >= buffer.Length) throw new Win32Exception();
         return StripPrefix(new string(buffer, 0, (int)length));
     }
@@ -140,6 +156,9 @@ internal sealed class FileHandle : IDisposable
 
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern uint GetFinalPathNameByHandleW(SafeFileHandle handle, [Out] char[] path, uint size, uint flags);
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern uint GetFileAttributesW(string path);
 
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern uint GetLongPathNameW(string path, [Out] char[] longPath, uint size);
