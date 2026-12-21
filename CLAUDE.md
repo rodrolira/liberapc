@@ -21,6 +21,7 @@ Además:
 ## Cómo se aplican en el código
 
 - `SafeCleaner` (`src/LiberaPC.Core/Safety`) es la **única** clase que borra archivos por su cuenta. Las otras dos vías, comandos oficiales y vaciar la Papelera, pasan siempre por `CleanupService`. No usar `File.Delete` ni `Directory.Delete` en Core o App.
+- `Uninstaller` solo abre el desinstalador oficial, con confirmación. Nunca acepta intérpretes ni ejecutables de Windows (salvo `msiexec /X{GUID}`), ni programas protegidos por `ProgramRules`.
 - `PathGuard` decide qué se puede borrar y `SafetyRules` contiene lo protegido. Lo protegido siempre gana. No relajar una regla para que pase una prueba.
 - Flujo: `Analyze` crea un `CleanPlan`; `Execute` lo simula, o lo borra solo con `simulate: false, confirmed: true`.
 - Los comandos oficiales (`npm`, `uv`…) borran por su cuenta: indicarles siempre la carpeta de forma explícita (`--cache`, `--cache-dir`, variable de entorno) y validarla justo antes.
