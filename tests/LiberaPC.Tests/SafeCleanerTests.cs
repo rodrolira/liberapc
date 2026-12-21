@@ -61,6 +61,15 @@ public sealed class SafeCleanerTests
     }
 
     [TestMethod]
+    public void BorraCarpetasQueYaEstabanVacias()
+    {
+        _folder.Dir(@"permitida\vacia\hija");
+        CleanReport report = Delete(_cleaner.Analyze([_allowed]));
+        Assert.IsEmpty(report.Skipped);
+        Assert.IsEmpty(Directory.GetFileSystemEntries(_allowed));
+    }
+
+    [TestMethod]
     public void NoBorraFueraDeLoPermitido()
     {
         string outside = _folder.File("fuera.tmp");

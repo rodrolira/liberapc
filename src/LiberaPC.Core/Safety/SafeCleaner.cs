@@ -35,7 +35,7 @@ public sealed class SafeCleaner(PathGuard guard)
             {
                 using FileHandle file = FileHandle.OpenToInspect(path);
                 bool isRoot = guard.IsAllowedRoot(path);
-                string? reason = LinkReason(path, file) ?? (isRoot ? null : guard.GetBlockReason(path, useGitCache: true, isFile: !file.IsDirectory));
+                string? reason = LinkReason(path, file) ?? (isRoot ? null : guard.GetBlockReason(path, useGitCache: true, skipOwnContent: !file.IsDirectory));
                 if (reason is not null)
                 {
                     skipped.Add(new SkippedItem(path, reason));
@@ -106,7 +106,7 @@ public sealed class SafeCleaner(PathGuard guard)
     {
         using FileHandle file = FileHandle.OpenToDelete(item.Path);
         if (LinkReason(item.Path, file) is { } link) return link;
-        if (guard.GetBlockReason(file.RealPath) is { } blocked) return blocked;
+        if (guard.GetBlockReason(file.RealPath, useGitCache: false, skipOwnContent: true) is { } blocked) return blocked;
         if (file.Id != item.Id || file.IsDirectory != item.IsDirectory) return "Cambió después del resumen";
 
         // La fecha y el contenido de una carpeta cambian al vaciarla; Windows ya impide borrarla si no está vacía.

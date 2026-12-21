@@ -47,8 +47,8 @@ public sealed class PathGuard
     /// <summary>Motivo por el que la ruta está bloqueada, o null si se puede borrar.</summary>
     public string? GetBlockReason(string path) => GetBlockReason(path, useGitCache: false);
 
-    /// <param name="isFile">Si se sabe que es un archivo, no se busca un proyecto "dentro" de él.</param>
-    internal string? GetBlockReason(string path, bool useGitCache, bool isFile = false)
+    /// <param name="skipOwnContent">Mira solo las carpetas superiores: para archivos, y para carpetas que Windows solo borra si están vacías.</param>
+    internal string? GetBlockReason(string path, bool useGitCache, bool skipOwnContent = false)
     {
         if (SyntaxProblem(path) is { } problem) return problem;
 
@@ -64,7 +64,7 @@ public sealed class PathGuard
         if (Array.Find(relative.Split('\\'), SafetyRules.IsProtectedName) is { } name)
             return $"Nombre protegido: {name}";
 
-        return ProjectReason(isFile ? Path.GetDirectoryName(path)! : path, root, useGitCache);
+        return ProjectReason(skipOwnContent ? Path.GetDirectoryName(path)! : path, root, useGitCache);
     }
 
     public bool IsAllowedRoot(string path) => _allowed.Exists(r => SamePath(r.Path, path));

@@ -1,0 +1,16 @@
+<Window x:Class="LiberaPC.App.ConfirmWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Confirmar borrado" Width="620" MaxHeight="620" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Background="#F5F6F8" FontSize="14" Language="es-ES">
+    <DockPanel Margin="24">
+        <TextBlock x:Name="Heading" DockPanel.Dock="Top" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap" />
+        <TextBlock DockPanel.Dock="Top" Margin="0,8,0,12" TextWrapping="Wrap"
+                   Text="Se borrará definitivamente, sin pasar por la Papelera. No se puede deshacer." />
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+            <Button Content="Borrar definitivamente" Padding="20,8" Click="OnDelete" />
+            <Button Content="Cancelar" Padding="20,8" Margin="8,0,0,0" IsCancel="True" IsDefault="True" />
+        </StackPanel>
+        <ListView x:Name="Items" Style="{StaticResource ResultList}" AutomationProperties.Name="Elementos que se borrarán" />
+    </DockPanel>
+</Window>

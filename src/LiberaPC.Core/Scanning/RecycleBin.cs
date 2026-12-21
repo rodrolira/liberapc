@@ -12,6 +12,17 @@ public static class RecycleBin
         return info.Size;
     }
 
+    /// <summary>Vacía la Papelera para siempre. Llamar solo tras la confirmación del usuario.</summary>
+    internal static void Empty()
+    {
+        const uint noConfirmation = 1, noProgress = 2, noSound = 4;
+        if (GetSize() == 0) return;
+        Marshal.ThrowExceptionForHR(SHEmptyRecycleBinW(0, null, noConfirmation | noProgress | noSound));
+    }
+
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+    private static extern int SHEmptyRecycleBinW(nint window, string? root, uint flags);
+
     [StructLayout(LayoutKind.Sequential)]
     private struct QueryInfo
     {

@@ -39,11 +39,15 @@ public static class DiskScanner
                 return new ScanResult(target, 0, "Es un enlace a otra carpeta: no se analiza");
 
             // Se crea también para los comandos oficiales: rechaza carpetas dentro de zonas protegidas.
-            var guard = new PathGuard([new AllowedRoot(target.Path, target.MinAge)]);
-            long bytes = target.Method == CleanMethod.SafeCleaner
-                ? new SafeCleaner(guard).Analyze([target.Path], cancel, onItem).EstimatedBytes
-                : DiskMeasurer.MeasureRecoverable(target.Path, cancel, onItem);
-            return new ScanResult(target, bytes);
+            PathGuard guard = GuardFor(target);
+            if (target.Method == CleanMethod.OfficialCommand)
+                return new ScanResult(target, DiskMeasurer.MeasureRecoverable(target.Path, cancel, onItem));
+
+            IReadOnlyList<string> paths = target.Method == CleanMethod.UnusedPlaywright
+                ? PlaywrightBrowsers.FindUnused(target.Path)
+                : [target.Path];
+            CleanPlan plan = new SafeCleaner(guard).Analyze(paths, cancel, onItem);
+            return new ScanResult(target, plan.EstimatedBytes, Plan: plan);
         }
         catch (ArgumentException e) { return new ScanResult(target, 0, e.Message); }
         catch (Exception e) when (IsReadError(e))
@@ -52,8 +56,11 @@ public static class DiskScanner
         }
     }
 
+    /// <exception cref="ArgumentException">La carpeta choca con algo protegido.</exception>
+    internal static PathGuard GuardFor(ScanTarget target) => new([new AllowedRoot(target.Path, target.MinAge)]);
+
     /// <summary>También detecta enlaces en las carpetas superiores.</summary>
-    private static bool PassesThroughLink(string path)
+    internal static bool PassesThroughLink(string path)
     {
         using FileHandle folder = FileHandle.OpenToInspect(path);
         return folder.IsLink || !folder.RealPath.Equals(FileHandle.ToLongPath(path), StringComparison.OrdinalIgnoreCase);

@@ -17,15 +17,7 @@
         </Style>
     </UserControl.Resources>
 
-    <DockPanel Margin="24">
-        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,16">
-            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                <Button Content="_Analizar" Command="{Binding ScanCommand}" Padding="20,8" IsDefault="True" />
-                <Button Content="_Cancelar" Command="{Binding CancelCommand}" Padding="20,8" Margin="8,0,0,0" IsCancel="True" />
-            </StackPanel>
-            <TextBlock Text="Resumen" FontSize="28" FontWeight="SemiBold" />
-        </DockPanel>
-
+    <DockPanel Margin="0,16,0,0">
         <UniformGrid DockPanel.Dock="Top" Columns="4" Margin="0,0,-12,12">
             <Border Style="{StaticResource Card}">
                 <StackPanel>
@@ -47,7 +39,7 @@
             </Border>
             <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <TextBlock Text="Recuperable (estimado)" Style="{StaticResource Label}" />
+                    <TextBlock Text="Recuperable (máximo estimado)" Style="{StaticResource Label}" />
                     <TextBlock Text="{Binding Recoverable}" Style="{StaticResource Figure}" />
                     <TextBlock Text="{Binding Breakdown}" Style="{StaticResource Label}" FontSize="12" TextWrapping="Wrap" />
                 </StackPanel>
@@ -57,68 +49,7 @@
         <ProgressBar DockPanel.Dock="Top" Value="{Binding UsedPercent, Mode=OneWay}" Height="10" Margin="0,0,0,16"
                      AutomationProperties.Name="Porcentaje usado del disco" ToolTip="Parte del disco en uso" />
 
-        <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
-            <ProgressBar Value="{Binding Progress, Mode=OneWay}" Height="6" Margin="0,0,0,6"
-                         AutomationProperties.Name="Progreso del análisis" />
-            <TextBlock Text="{Binding Status}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-        </StackPanel>
-
-        <ListView ItemsSource="{Binding Rows}" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                  HorizontalContentAlignment="Stretch" AutomationProperties.Name="Elementos analizados">
-            <ListView.ItemContainerStyle>
-                <Style TargetType="ListViewItem">
-                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                    <Setter Property="Focusable" Value="False" />
-                    <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
-                </Style>
-            </ListView.ItemContainerStyle>
-            <ListView.ItemTemplate>
-                <DataTemplate>
-                    <Grid Margin="8">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="110" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="100" />
-                        </Grid.ColumnDefinitions>
-                        <Border CornerRadius="4" Padding="8,3" HorizontalAlignment="Left" VerticalAlignment="Center">
-                            <Border.Style>
-                                <Style TargetType="Border">
-                                    <Setter Property="Background" Value="#5F6368" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding RiskText}" Value="SEGURO">
-                                            <Setter Property="Background" Value="#1B6E3C" />
-                                        </DataTrigger>
-                                        <DataTrigger Binding="{Binding RiskText}" Value="REVISAR">
-                                            <Setter Property="Background" Value="#9A4B00" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Border.Style>
-                            <TextBlock Text="{Binding RiskText}" Foreground="White" FontSize="11" FontWeight="SemiBold" />
-                        </Border>
-                        <StackPanel Grid.Column="1">
-                            <TextBlock FontWeight="SemiBold">
-                                <Run Text="{Binding Name, Mode=OneWay}" />
-                                <Run Text="{Binding Module, Mode=OneWay}" FontWeight="Normal" Foreground="#555B66" />
-                            </TextBlock>
-                            <TextBlock Text="{Binding Consequence}" TextWrapping="Wrap" Foreground="#555B66" />
-                            <TextBlock Text="{Binding Note}" TextWrapping="Wrap" FontStyle="Italic">
-                                <TextBlock.Style>
-                                    <Style TargetType="TextBlock">
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding Note}" Value="{x:Null}">
-                                                <Setter Property="Visibility" Value="Collapsed" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </TextBlock.Style>
-                            </TextBlock>
-                        </StackPanel>
-                        <TextBlock Grid.Column="2" Text="{Binding Size}" FontWeight="SemiBold"
-                                   HorizontalAlignment="Right" VerticalAlignment="Center" />
-                    </Grid>
-                </DataTemplate>
-            </ListView.ItemTemplate>
-        </ListView>
+        <ListView ItemsSource="{Binding Rows}" Style="{StaticResource ResultList}"
+                  AutomationProperties.Name="Elementos analizados" />
     </DockPanel>
 </UserControl>

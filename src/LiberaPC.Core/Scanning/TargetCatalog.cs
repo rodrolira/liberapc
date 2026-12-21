@@ -1,3 +1,5 @@
+using LiberaPC.Core.Cleaning;
+
 namespace LiberaPC.Core.Scanning;
 
 public sealed record UserFolders(string Temp, string LocalAppData, string Profile)
@@ -12,6 +14,8 @@ public sealed record UserFolders(string Temp, string LocalAppData, string Profil
 public static class TargetCatalog
 {
     public const string Temporary = "Temporales", Development = "Desarrollo";
+    /// <summary>Si otro programa usa uv, no esperar los 5 minutos que trae por defecto.</summary>
+    private const string UvLockSeconds = "20";
     private static readonly TimeSpan TempMinAge = TimeSpan.FromDays(3);
 
     /// <summary>Usa las carpetas por defecto: preguntarle la suya a cada herramienta podría escribir registros.</summary>
@@ -19,6 +23,12 @@ public static class TargetCatalog
     {
         string Local(string path) => Path.Join(folders.LocalAppData, path);
         string Profile(string path) => Path.Join(folders.Profile, path);
+
+        ScanTarget Official(string name, string path, RiskLevel risk, string consequence, ToolCommand command) =>
+            new(Development, name, path, risk, consequence, CleanMethod.OfficialCommand, Command: command);
+        ToolCommand Npm(params string[] action) =>
+            new("npm", [.. action, "--force", "--no-update-notifier", "--cache", Local("npm-cache")]);
+        static Dictionary<string, string> Env(string name, string value) => new() { [name] = value };
 
         return
         [
@@ -30,25 +40,34 @@ public static class TargetCatalog
             new(Temporary, "Papelera de reciclaje", "", RiskLevel.Review,
                 "Lo que haya en la Papelera desaparece para siempre; revísala antes.", CleanMethod.RecycleBin),
 
-            new(Development, "npm", Local(@"npm-cache\_cacache"), RiskLevel.Safe,
-                "npm volverá a descargar los paquetes cuando los necesite.", CleanMethod.OfficialCommand),
-            new(Development, "pnpm: paquetes sin uso", Local(@"pnpm\store"), RiskLevel.Safe,
+            Official("npm", Local(@"npm-cache\_cacache"), RiskLevel.Safe,
+                "npm volverá a descargar los paquetes cuando los necesite.",
+                Npm("cache", "clean")),
+            Official("npm: programas de npx", Local(@"npm-cache\_npx"), RiskLevel.Review,
+                "npx volverá a descargar esos programas; cierra antes los que estén abiertos, como servidores MCP.",
+                Npm("cache", "npx", "rm")),
+            Official("pnpm: paquetes sin uso", Local(@"pnpm\store"), RiskLevel.Safe,
                 "Se quitan los paquetes que ningún proyecto usa; pnpm los descargará si hacen falta. El tamaño es un máximo.",
-                CleanMethod.OfficialCommand),
+                new("pnpm", ["store", "prune", "--store-dir", Local(@"pnpm\store")])),
             new(Development, "pnpm: metadatos", Local("pnpm-cache"), RiskLevel.Safe,
                 "pnpm volverá a consultar la información de los paquetes; la próxima instalación será más lenta."),
-            new(Development, "pip", Local(@"pip\Cache"), RiskLevel.Safe,
-                "pip volverá a descargar los paquetes cuando los necesite.", CleanMethod.OfficialCommand),
-            new(Development, "uv", Local(@"uv\cache"), RiskLevel.Safe,
+            Official("pip", Local(@"pip\Cache"), RiskLevel.Safe,
+                "pip volverá a descargar los paquetes cuando los necesite.",
+                new("py", ["-m", "pip", "cache", "purge", "--cache-dir", Local(@"pip\Cache")])),
+            Official("uv", Local(@"uv\cache"), RiskLevel.Safe,
                 "uv volverá a descargar los paquetes; tus entornos ya creados siguen funcionando.",
-                CleanMethod.OfficialCommand),
-            new(Development, "NuGet: descargas", Local(@"NuGet\v3-cache"), RiskLevel.Safe,
-                "NuGet volverá a consultar y descargar lo que necesite.", CleanMethod.OfficialCommand),
-            new(Development, "NuGet: paquetes", Profile(@".nuget\packages"), RiskLevel.Review,
+                new("uv", ["cache", "clean", "--cache-dir", Local(@"uv\cache")], Env("UV_LOCK_TIMEOUT", UvLockSeconds))),
+            Official("NuGet: descargas", Local(@"NuGet\v3-cache"), RiskLevel.Safe,
+                "NuGet volverá a consultar y descargar lo que necesite.",
+                new("dotnet", ["nuget", "locals", "http-cache", "--clear"], Env("NUGET_HTTP_CACHE_PATH", Local(@"NuGet\v3-cache")))),
+            Official("NuGet: paquetes", Profile(@".nuget\packages"), RiskLevel.Review,
                 "Tus proyectos .NET no compilarán hasta restaurar los paquetes con conexión a internet.",
-                CleanMethod.OfficialCommand),
+                new("dotnet", ["nuget", "locals", "global-packages", "--clear"], Env("NUGET_PACKAGES", Profile(@".nuget\packages")))),
             new(Development, "Gradle", Profile(@".gradle\caches"), RiskLevel.Review,
                 "La próxima compilación necesitará internet y tardará bastante más."),
+            new(Development, "Playwright: versiones antiguas", Local("ms-playwright"), RiskLevel.Safe,
+                "Se quitan los navegadores que ya no usa ningún proyecto; Playwright los descargará si hacen falta.",
+                CleanMethod.UnusedPlaywright),
         ];
     }
 }
