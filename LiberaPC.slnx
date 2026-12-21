@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/LiberaPC.App/LiberaPC.App.csproj" />
+    <Project Path="src/LiberaPC.Core/LiberaPC.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/LiberaPC.Tests/LiberaPC.Tests.csproj" />
+  </Folder>
+</Solution>
