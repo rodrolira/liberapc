@@ -21,6 +21,7 @@ public sealed class MainViewModel : ObservableObject
     private CancellationTokenSource? _cancel;
     private string _total = "", _used = "", _free = "", _recoverable = "—", _breakdown = "Pulsa Analizar para calcularlo";
     private string _status = "Analizar solo lee: no borra ni cambia nada.";
+    private string _otherDrives = "", _history = "";
     private double _usedPercent, _progress;
     private bool _isBusy, _isIndeterminate;
 
@@ -29,6 +30,7 @@ public sealed class MainViewModel : ObservableObject
     {
         _cleanup = cleanup;
         _confirm = confirm;
+        Summary = new ModuleViewModel("Resumen", this, showsAll: true);
         Temporary = new ModuleViewModel(TargetCatalog.Temporary, this);
         Development = new ModuleViewModel(TargetCatalog.Development, this);
         Docker = new ModuleViewModel(TargetCatalog.Docker, this);
@@ -37,6 +39,7 @@ public sealed class MainViewModel : ObservableObject
         LargeFiles = new LargeFilesViewModel(this);
         CopyGuideCommand = new RelayCommand(CopyGuide, () => true);
         OpenLogCommand = new RelayCommand(OpenLog, () => _logPath is not null);
+        OpenLogFolderCommand = new RelayCommand(OpenLogFolder, () => true);
         ScanCommand = new RelayCommand(async () => await ScanAsync(), () => !IsBusy);
         CancelCommand = new RelayCommand(() => _cancel?.Cancel(), () => IsBusy && _cancel is { IsCancellationRequested: false });
         ReadDrive();
@@ -45,7 +48,9 @@ public sealed class MainViewModel : ObservableObject
     public ICommand ScanCommand { get; }
     public ICommand CancelCommand { get; }
     public ICommand OpenLogCommand { get; }
+    public ICommand OpenLogFolderCommand { get; }
     public ObservableCollection<ResultRow> Rows { get; } = [];
+    public ModuleViewModel Summary { get; }
     public ModuleViewModel Temporary { get; }
     public ModuleViewModel Development { get; }
     public ModuleViewModel Docker { get; }
@@ -65,6 +70,9 @@ public sealed class MainViewModel : ObservableObject
     public string Free { get => _free; private set => Set(ref _free, value); }
     public string Recoverable { get => _recoverable; private set => Set(ref _recoverable, value); }
     public string Breakdown { get => _breakdown; private set => Set(ref _breakdown, value); }
+    /// <summary>Espacio de los discos que no son el de Windows, o vacío si no hay más.</summary>
+    public string OtherDrives { get => _otherDrives; private set => Set(ref _otherDrives, value); }
+    public string History { get => _history; private set => Set(ref _history, value); }
     public string Status { get => _status; private set => Set(ref _status, value); }
     public double UsedPercent { get => _usedPercent; private set => Set(ref _usedPercent, value); }
     public double Progress { get => _progress; private set => Set(ref _progress, value); }
@@ -104,7 +112,7 @@ public sealed class MainViewModel : ObservableObject
 
         var progress = new Progress<ScanProgress>(p =>
         {
-            if (p.Finished is { } result) AddInCatalogOrder(result, targets);
+            if (p.Finished is { } result) Rows.Add(new ResultRow(result, RefreshModules));
             Progress = 100.0 * Rows.Count / targets.Count;
             ShowRecoverable();
             if (IsBusy && !cancel.IsCancellationRequested && Rows.Count < targets.Count)
@@ -155,7 +163,11 @@ public sealed class MainViewModel : ObservableObject
             _logPath = report.LogPath;
             Progress = 100;
             Status = Describe(report);
-            if (!simulate) MarkCleaned(report);
+            if (!simulate)
+            {
+                MarkCleaned(report);
+                await LoadHistoryAsync();
+            }
         }
         catch (Exception e)
         {
@@ -229,6 +241,7 @@ public sealed class MainViewModel : ObservableObject
 
     private void RefreshModules()
     {
+        Summary.Refresh();
         Temporary.Refresh();
         Development.Refresh();
         Docker.Refresh();
@@ -255,11 +268,27 @@ public sealed class MainViewModel : ObservableObject
         }
     }
 
-    private void AddInCatalogOrder(ScanResult result, IReadOnlyList<ScanTarget> targets)
+    private void OpenLogFolder()
     {
-        List<ScanTarget> order = targets.ToList();
-        int position = Rows.Count(r => order.IndexOf(r.Result.Target) < order.IndexOf(result.Target));
-        Rows.Insert(position, new ResultRow(result, RefreshModules));
+        if (!Directory.Exists(_cleanup.LogFolder))
+        {
+            Status = "Aún no hay registros: se crean con la primera limpieza o simulación.";
+            return;
+        }
+        try { Process.Start(new ProcessStartInfo(_cleanup.LogFolder) { UseShellExecute = true })?.Dispose(); }
+        catch (System.ComponentModel.Win32Exception) { Status = $"No se pudo abrir la carpeta: {_cleanup.LogFolder}"; }
+    }
+
+    public async Task LoadHistoryAsync()
+    {
+        try
+        {
+            CleanupHistory history = await Task.Run(_cleanup.ReadHistory);
+            History = history.Count == 0
+                ? "Todavía no has hecho ninguna limpieza real."
+                : $"Has liberado unos {SizeText.Format(history.FreedBytes)} en {history.Count} {(history.Count == 1 ? "limpieza" : "limpiezas")}.";
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { History = "No se pudo leer el historial."; }
     }
 
     private void ShowRecoverable()
@@ -281,6 +310,15 @@ public sealed class MainViewModel : ObservableObject
             Free = SizeText.Format(drive.AvailableFreeSpace);
             UsedPercent = 100.0 * used / drive.TotalSize;
         }
-        catch (IOException e) { Status = $"No se pudo leer el disco: {e.Message}"; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Status = $"No se pudo leer el disco: {e.Message}"; }
+
+        // Aparte y sin tocar Status: un disco externo que falla no debe tapar el resultado de una limpieza.
+        try
+        {
+            string windows = Path.GetPathRoot(Environment.SystemDirectory)!;
+            OtherDrives = string.Join(" · ", LargeFileScanner.FixedDrives().Where(d => d != windows).Select(d => new DriveInfo(d))
+                .Select(d => $"Disco {d.Name} {SizeText.Format(d.AvailableFreeSpace)} libres de {SizeText.Format(d.TotalSize)}"));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { OtherDrives = "No se pudieron leer los demás discos."; }
     }
 }

@@ -16,9 +16,13 @@
                 </Button.Style>
             </Button>
             <StackPanel>
-                <TextBlock Text="{Binding SelectionText}" FontWeight="SemiBold" />
-                <CheckBox IsChecked="{Binding Main.IsSimulation}" Margin="0,6,0,0"
-                          Content="Modo simulación: calcula el resultado sin borrar nada" />
+                <TextBlock Text="{Binding SelectionText}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <WrapPanel>
+                    <Button Content="Seleccionar _lo seguro" Command="{Binding SelectSafeCommand}" Padding="12,4" Margin="0,6,8,0" />
+                    <Button Content="_Quitar selección" Command="{Binding ClearCommand}" Padding="12,4" Margin="0,6,16,0" />
+                    <CheckBox IsChecked="{Binding Main.IsSimulation}" Margin="0,6,0,0" VerticalAlignment="Center"
+                              Content="Modo simulación: calcula el resultado sin borrar nada" />
+                </WrapPanel>
             </StackPanel>
         </DockPanel>
         <ListView ItemsSource="{Binding Rows}" Style="{StaticResource ResultList}" Tag="Selectable"

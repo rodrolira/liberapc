@@ -71,6 +71,22 @@ public sealed class CleanupServiceTests
     }
 
     [TestMethod]
+    public async Task ElHistorialSumaSoloLasLimpiezasReales()
+    {
+        Assert.AreEqual(new CleanupHistory(0, 0), Service().ReadHistory(), "sin carpeta de registros");
+        _folder.File(@"cache\a.tmp", 1_234_567);
+        _folder.File(@"otra\b.tmp", 1000);
+        ScanResult[] selected = [await Scan(Target(CleanMethod.SafeCleaner)), await Scan(Target(CleanMethod.SafeCleaner, "otra"))];
+
+        await Service().CleanAsync(selected);
+        Assert.AreEqual(new CleanupHistory(0, 0), Service().ReadHistory(), "solo se simuló");
+
+        long freed = (await Service().CleanAsync(selected, simulate: false, confirmed: true)).FreedBytes;
+        Assert.IsGreaterThan(1_000_000, freed);
+        Assert.AreEqual(new CleanupHistory(1, freed), Service().ReadHistory());
+    }
+
+    [TestMethod]
     public async Task LaLimpiezaRealExigeConfirmacion()
     {
         string file = _folder.File(@"cache\a.tmp");

@@ -11,6 +11,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         DataContext = new MainViewModel(CleanupService.ForThisPc(), ConfirmWindow.Ask, Uninstaller.ForThisPc(), ConfirmUninstall);
+        Loaded += async (_, _) => await ((MainViewModel)DataContext).LoadHistoryAsync();
     }
 
     private bool ConfirmUninstall(InstalledProgram program) => MessageBox.Show(this,

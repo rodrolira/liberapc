@@ -4,7 +4,7 @@
         xmlns:summary="clr-namespace:LiberaPC.App.Summary"
         xmlns:entries="clr-namespace:LiberaPC.App.Entries"
         xmlns:modules="clr-namespace:LiberaPC.App.Modules"
-        Title="LiberaPC" Height="760" Width="1040" MinHeight="520" MinWidth="760"
+        Title="LiberaPC" Height="760" Width="1040" MinHeight="640" MinWidth="900"
         WindowStartupLocation="CenterScreen" FontSize="14" Language="es-ES">
     <DockPanel Margin="24">
         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">

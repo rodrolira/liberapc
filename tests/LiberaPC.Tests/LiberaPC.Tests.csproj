@@ -3,5 +3,6 @@
     <PackageReference Include="MSTest" Version="4.0.2" />
     <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
     <ProjectReference Include="..\..\src\LiberaPC.Core\LiberaPC.Core.csproj" />
+    <ProjectReference Include="..\..\src\LiberaPC.App\LiberaPC.App.csproj" />
   </ItemGroup>
 </Project>
