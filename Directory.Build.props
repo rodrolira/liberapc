@@ -5,6 +5,11 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <DebugType>embedded</DebugType>
-    <Version>1.1.0</Version>
+    <Version>1.1.1</Version>
+  </PropertyGroup>
+  <!-- Los datos de depuración van dentro del .exe: sin esto incluirían la carpeta de usuario de quien lo compila. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <PathMap>$(MSBuildThisFileDirectory)=C:\LiberaPC\</PathMap>
+    <EnableSourceLink>false</EnableSourceLink>
   </PropertyGroup>
 </Project>
