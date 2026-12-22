@@ -64,3 +64,7 @@ dotnet publish src/LiberaPC.App -o publish
 ```
 
 Es un solo archivo y necesita [.NET Desktop Runtime 10](https://dotnet.microsoft.com/download/dotnet/10.0) (x64).
+
+## Licencia
+
+[MIT](LICENSE).
