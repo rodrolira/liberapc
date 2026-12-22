@@ -7,8 +7,8 @@ Aplicación para Windows 10 y 11 que analiza el disco y ayuda a liberar espacio 
 | Pestaña | Contenido |
 |---|---|
 | Resumen | Espacio total, usado, libre y recuperable |
-| Temporales | Archivos temporales de más de 3 días, informes de errores y Papelera |
-| Desarrollo | Cachés de npm, pnpm, pip, uv, NuGet y Gradle, y versiones antiguas de Playwright |
+| Temporales | Archivos temporales de más de 3 días, informes de errores, Papelera, sombreadores de NVIDIA y DirectX, y caché de Discord |
+| Desarrollo | Cachés de npm, pnpm, pip, uv, NuGet, Gradle, VS Code, Electron y node-gyp, versiones antiguas de Playwright, navegadores de Puppeteer y modelos de Hugging Face |
 | Docker | Uso real frente al tamaño del disco virtual, caché de compilación y guía para compactar |
 | Claude | Tamaño de cada carpeta; solo permite limpiar cachés y registros |
 | Programas | Tamaño, fecha de instalación, último inicio registrado y desinstalador oficial |

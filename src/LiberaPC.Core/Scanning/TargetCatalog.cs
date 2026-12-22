@@ -17,6 +17,8 @@ public static class TargetCatalog
     public const string Temporary = "Temporales", Development = "Desarrollo", Docker = "Docker", Claude = "Claude";
     /// <summary>Si otro programa usa uv, no esperar los 5 minutos que trae por defecto.</summary>
     private const string UvLockSeconds = "20";
+    private const string Shaders =
+        "Los juegos y programas 3D los volverán a crear; la primera vez pueden tardar más o ir a tirones.";
     private static readonly TimeSpan TempMinAge = TimeSpan.FromDays(3);
 
     /// <summary>Usa las carpetas por defecto: preguntarle la suya a cada herramienta podría escribir registros.</summary>
@@ -24,7 +26,10 @@ public static class TargetCatalog
     {
         string Local(string path) => Path.Join(folders.LocalAppData, path);
         string Profile(string path) => Path.Join(folders.Profile, path);
+        string Roaming(string path) => Path.Join(folders.RoamingAppData, path);
 
+        static ScanTarget Cache(string module, string name, string path, string consequence, RiskLevel risk = RiskLevel.Safe) =>
+            new(module, name, path, risk, consequence);
         ScanTarget Official(string name, string path, RiskLevel risk, string consequence, ToolCommand command) =>
             new(Development, name, path, risk, consequence, CleanMethod.OfficialCommand, Command: command);
         ToolCommand Npm(params string[] action) =>
@@ -40,6 +45,12 @@ public static class TargetCatalog
                 "Pierdes los volcados de programas que fallaron; solo sirven para diagnosticar esos fallos."),
             new(Temporary, "Papelera de reciclaje", "", RiskLevel.Review,
                 "Lo que haya en la Papelera desaparece para siempre; revísala antes.", CleanMethod.RecycleBin),
+            Cache(Temporary, "Sombreadores de NVIDIA (DirectX)", Local(@"NVIDIA\DXCache"), Shaders),
+            Cache(Temporary, "Sombreadores de NVIDIA (LocalLow)", Profile(@"AppData\LocalLow\NVIDIA\DXCache"), Shaders),
+            Cache(Temporary, "Sombreadores de NVIDIA (OpenGL)", Local(@"NVIDIA\GLCache"), Shaders),
+            Cache(Temporary, "Sombreadores de DirectX", Local("D3DSCache"), Shaders),
+            Cache(Temporary, "Discord: caché", Roaming(@"discord\Cache"),
+                "Discord volverá a descargar imágenes y vídeos; ciérralo antes. Tu sesión y tus ajustes se conservan."),
 
             Official("npm", Local(@"npm-cache\_cacache"), RiskLevel.Safe,
                 "npm volverá a descargar los paquetes cuando los necesite.",
@@ -69,6 +80,22 @@ public static class TargetCatalog
             new(Development, "Playwright: versiones antiguas", Local("ms-playwright"), RiskLevel.Safe,
                 "Se quitan los navegadores que ya no usa ningún proyecto; Playwright los descargará si hacen falta.",
                 CleanMethod.UnusedPlaywright),
+            Cache(Development, "VS Code: instaladores de extensiones", Roaming(@"Code\CachedExtensionVSIXs"),
+                "VS Code volverá a descargarlos si hacen falta; tus extensiones instaladas siguen funcionando."),
+            Cache(Development, "VS Code: código compilado", Roaming(@"Code\CachedData"),
+                "VS Code lo volverá a crear; ciérralo antes. El primer inicio será más lento."),
+            Cache(Development, "VS Code: caché", Roaming(@"Code\Cache"),
+                "VS Code la volverá a crear; ciérralo antes. Tus ajustes y archivos sin guardar se conservan."),
+            Cache(Development, "Electron", Local(@"electron\Cache"),
+                "Electron se volverá a descargar al instalarlo o empaquetar un proyecto."),
+            Cache(Development, "electron-builder", Local(@"electron-builder\Cache"),
+                "electron-builder volverá a descargar sus herramientas al empaquetar un proyecto."),
+            Cache(Development, "node-gyp", Local(@"node-gyp\Cache"),
+                "node-gyp volverá a descargar los archivos de Node.js al compilar módulos nativos."),
+            Cache(Development, "Puppeteer: navegadores", Profile(@".cache\puppeteer"),
+                "Los proyectos que usan Puppeteer fallarán hasta que vuelvas a descargar su navegador.", RiskLevel.Review),
+            Cache(Development, "Hugging Face: modelos", Profile(@".cache\huggingface\hub"),
+                "Los modelos y datos descargados desaparecen; tendrás que volver a descargarlos, si siguen disponibles, y pueden ocupar varios GB.", RiskLevel.Review),
             .. DockerScanner.Targets(folders),
             .. ClaudeCatalog.For(folders),
         ];

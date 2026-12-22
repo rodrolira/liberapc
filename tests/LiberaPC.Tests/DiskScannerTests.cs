@@ -134,4 +134,33 @@ public sealed class DiskScannerTests
             if (target.Method != CleanMethod.RecycleBin) StringAssert.StartsWith(target.Path, _folder.Root);
         }
     }
+
+    [TestMethod]
+    [DataRow(@"Local\NVIDIA\DXCache", @"Local\NVIDIA\ajustes.bin", RiskLevel.Safe)]
+    [DataRow(@"Local\NVIDIA\GLCache", @"Local\NVIDIA\ajustes.bin", RiskLevel.Safe)]
+    [DataRow(@"Perfil\AppData\LocalLow\NVIDIA\DXCache", @"Perfil\AppData\LocalLow\Juego\partida.sav", RiskLevel.Safe)]
+    [DataRow(@"Local\D3DSCache", @"Local\otra\a.bin", RiskLevel.Safe)]
+    [DataRow(@"Roaming\discord\Cache", @"Roaming\discord\Local Storage\sesion.ldb", RiskLevel.Safe)]
+    [DataRow(@"Roaming\Code\CachedExtensionVSIXs", @"Roaming\Code\User\settings.json", RiskLevel.Safe)]
+    [DataRow(@"Roaming\Code\CachedData", @"Roaming\Code\Backups\sin-guardar.txt", RiskLevel.Safe)]
+    [DataRow(@"Roaming\Code\Cache", @"Roaming\Code\WebStorage\datos.bin", RiskLevel.Safe)]
+    [DataRow(@"Local\electron\Cache", @"Local\electron\otro.bin", RiskLevel.Safe)]
+    [DataRow(@"Local\electron-builder\Cache", @"Local\electron-builder\otro.bin", RiskLevel.Safe)]
+    [DataRow(@"Local\node-gyp\Cache", @"Local\node-gyp\otro.bin", RiskLevel.Safe)]
+    [DataRow(@"Perfil\.cache\puppeteer", @"Perfil\.cache\otro\a.bin", RiskLevel.Review)]
+    [DataRow(@"Perfil\.cache\huggingface\hub", @"Perfil\.cache\huggingface\token", RiskLevel.Review)]
+    public async Task ElCatalogoOfreceLaCacheYNoLoQueTieneAlLado(string cache, string neighbor, RiskLevel risk)
+    {
+        string inside = _folder.File($@"{cache}\sub\a.bin", 1000);
+        _folder.File(neighbor, 500);
+        var folders = new UserFolders(_folder.At("Temp"), _folder.At("Local"), _folder.At("Roaming"), _folder.At("Perfil"));
+
+        List<ScanResult> found = (await Scan([.. TargetCatalog.For(folders).Where(t => t.Method == CleanMethod.SafeCleaner)]))
+            .Where(r => r.CanClean).ToList();
+
+        Assert.HasCount(1, found);
+        Assert.AreEqual(risk, found[0].Target.Risk);
+        Assert.AreEqual(1000, found[0].RecoverableBytes);
+        Assert.AreEqual(inside, found[0].Plan!.Items.Single(i => !i.IsDirectory).Path);
+    }
 }
