@@ -40,6 +40,7 @@ public sealed class MainViewModel : ObservableObject
         CopyGuideCommand = new RelayCommand(CopyGuide, () => true);
         OpenLogCommand = new RelayCommand(OpenLog, () => _logPath is not null);
         OpenLogFolderCommand = new RelayCommand(OpenLogFolder, () => true);
+        OpenStorageCommand = new RelayCommand(OpenStorage, () => true);
         ScanCommand = new RelayCommand(async () => await ScanAsync(), () => !IsBusy);
         CancelCommand = new RelayCommand(() => _cancel?.Cancel(), () => IsBusy && _cancel is { IsCancellationRequested: false });
         ReadDrive();
@@ -49,6 +50,7 @@ public sealed class MainViewModel : ObservableObject
     public ICommand CancelCommand { get; }
     public ICommand OpenLogCommand { get; }
     public ICommand OpenLogFolderCommand { get; }
+    public ICommand OpenStorageCommand { get; }
     public ObservableCollection<ResultRow> Rows { get; } = [];
     public ModuleViewModel Summary { get; }
     public ModuleViewModel Temporary { get; }
@@ -277,6 +279,16 @@ public sealed class MainViewModel : ObservableObject
         }
         try { Process.Start(new ProcessStartInfo(_cleanup.LogFolder) { UseShellExecute = true })?.Dispose(); }
         catch (System.ComponentModel.Win32Exception) { Status = $"No se pudo abrir la carpeta: {_cleanup.LogFolder}"; }
+    }
+
+    private void OpenStorage()
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo("ms-settings:storagesense") { UseShellExecute = true })?.Dispose();
+            Status = "Lo que borres desde Configuración lo decide Windows: no pasa por las protecciones de LiberaPC.";
+        }
+        catch (System.ComponentModel.Win32Exception e) { Status = $"No se pudo abrir Configuración: {e.Message}"; }
     }
 
     public async Task LoadHistoryAsync()

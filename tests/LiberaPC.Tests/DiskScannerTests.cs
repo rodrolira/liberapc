@@ -68,6 +68,22 @@ public sealed class DiskScannerTests
     }
 
     [TestMethod]
+    public async Task LosDiscosDeLinuxSonSoloInformativos()
+    {
+        string modern = _folder.File(@"local\wsl\{guid}\ext4.vhdx", 700);
+        string store = _folder.File(@"local\Packages\Ubuntu_x\LocalState\ext4.vhdx", 300);
+        _folder.Dir(@"local\Packages\Otra\LocalState");
+        var folders = new UserFolders(_folder.At("temp"), _folder.At("local"), _folder.At("roaming"), _folder.At("perfil"));
+
+        ScanTarget[] disks = TargetCatalog.For(folders).Where(t => t.Path.EndsWith("ext4.vhdx", StringComparison.Ordinal)).ToArray();
+
+        CollectionAssert.AreEquivalent(new[] { modern, store }, disks.Select(d => d.Path).ToArray());
+        Assert.IsTrue(disks.All(d => d is { Risk: RiskLevel.Protected, Method: CleanMethod.None }));
+        CollectionAssert.AreEquivalent(new long[] { 700, 300 }, (await Scan(disks)).Select(r => r.RecoverableBytes).ToArray());
+        Assert.AreEqual(RiskLevel.Protected, new LargeFileClassifier(disks).Classify(store).Item1);
+    }
+
+    [TestMethod]
     public async Task ElComandoOficialTampocoPrometeLoCompartido()
     {
         string used = _folder.File(@"cache\usado.bin", 1000);

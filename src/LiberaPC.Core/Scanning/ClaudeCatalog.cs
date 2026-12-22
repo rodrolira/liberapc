@@ -93,7 +93,7 @@ internal static class ClaudeCatalog
         }
     }
 
-    private static IEnumerable<string> Subfolders(string root, string pattern) =>
+    internal static IEnumerable<string> Subfolders(string root, string pattern) =>
         (List(root, pattern) ?? []).Where(Directory.Exists);
 
     /// <summary>Contenido de la carpeta, o null si no se puede leer: el catálogo nunca debe detener la app.</summary>
