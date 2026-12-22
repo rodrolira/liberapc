@@ -39,7 +39,7 @@
             </Border>
             <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <TextBlock Text="Recuperable (máximo estimado)" />
+                    <TextBlock Text="Recuperable (máximo estimado)" TextWrapping="Wrap" />
                     <TextBlock Text="{Binding Recoverable}" Style="{StaticResource Figure}" />
                     <TextBlock Text="{Binding Breakdown}" FontSize="12" TextWrapping="Wrap" />
                 </StackPanel>
@@ -52,6 +52,9 @@
         <DockPanel DockPanel.Dock="Top">
             <Button DockPanel.Dock="Right" Content="Abrir _historial" Command="{Binding OpenLogFolderCommand}" Padding="12,4"
                     VerticalAlignment="Top" />
+            <Button DockPanel.Dock="Right" Content="_Almacenamiento de Windows" Command="{Binding OpenStorageCommand}" Padding="12,4"
+                    Margin="12,0,8,0" VerticalAlignment="Top"
+                    ToolTip="Abre Configuración para limpiar lo que gestiona Windows, como actualizaciones antiguas" />
             <StackPanel VerticalAlignment="Center">
                 <TextBlock Text="{Binding History}" TextWrapping="Wrap" />
                 <TextBlock Text="{Binding OtherDrives}" TextWrapping="Wrap">

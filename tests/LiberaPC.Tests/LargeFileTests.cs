@@ -65,6 +65,15 @@ public sealed class LargeFileTests
     public void Clasifica(string path, RiskLevel expected) => Assert.AreEqual(expected, new LargeFileClassifier([]).Classify(path).Item1);
 
     [TestMethod]
+    public void ExplicaComoRecuperarLaHibernacion()
+    {
+        (RiskLevel risk, string text) = new LargeFileClassifier([]).Classify(@"C:\hiberfil.sys");
+        Assert.AreEqual(RiskLevel.Protected, risk);
+        StringAssert.Contains(text, "powercfg /h off");
+        Assert.DoesNotContain("powercfg", new LargeFileClassifier([]).Classify(@"C:\pagefile.sys").Item2);
+    }
+
+    [TestMethod]
     public async Task SePuedeCancelar()
     {
         for (int i = 0; i < 1100; i++) _folder.File($@"disco\{i}.tmp", 1);

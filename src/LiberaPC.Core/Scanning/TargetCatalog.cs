@@ -98,8 +98,19 @@ public static class TargetCatalog
                 "Los proyectos que usan Puppeteer fallarán hasta que vuelvas a descargar su navegador.", RiskLevel.Review),
             Cache(Development, "Hugging Face: modelos", Profile(@".cache\huggingface\hub"),
                 "Los modelos y datos descargados desaparecen; tendrás que volver a descargarlos, si siguen disponibles, y pueden ocupar varios GB.", RiskLevel.Review),
+            .. LinuxDisks(folders),
             .. DockerScanner.Targets(folders),
             .. ClaudeCatalog.For(folders),
         ];
     }
+
+    /// <summary>Discos virtuales de WSL: los instalados con «wsl» y los de la Microsoft Store. Solo se muestran.</summary>
+    private static IEnumerable<ScanTarget> LinuxDisks(UserFolders folders) =>
+        ClaudeCatalog.Subfolders(Path.Join(folders.LocalAppData, "wsl"), "*")
+            .Concat(ClaudeCatalog.Subfolders(Path.Join(folders.LocalAppData, "Packages"), "*").Select(p => Path.Join(p, "LocalState")))
+            .Select(folder => Path.Join(folder, "ext4.vhdx"))
+            .Where(File.Exists)
+            .Select(disk => new ScanTarget(Development, "Disco de Linux (WSL)", disk, RiskLevel.Protected,
+                "Contiene tu Linux entero, con sus programas y archivos: borrarlo lo destruiría. LiberaPC nunca lo borra.",
+                CleanMethod.None, Parts: [disk]));
 }

@@ -11,7 +11,7 @@ internal sealed class LargeFileClassifier(IReadOnlyList<ScanTarget> targets)
         Environment.SpecialFolder.ProgramFilesX86, Environment.SpecialFolder.CommonApplicationData,
     }.Select(Environment.GetFolderPath).Where(p => p.Length > 0).ToArray();
 
-    private static readonly string[] SystemFiles = ["pagefile.sys", "hiberfil.sys", "swapfile.sys"];
+    private static readonly string[] SystemFiles = ["pagefile.sys", "swapfile.sys"];
     private static readonly string[] SystemFolders = ["windows", "program files", "program files (x86)", "windowsapps", "system volume information", "$recycle.bin", "recovery"];
     private readonly IReadOnlyList<string> _protectedRoots = SafetyRules.DefaultProtectedRoots();
 
@@ -19,8 +19,11 @@ internal sealed class LargeFileClassifier(IReadOnlyList<ScanTarget> targets)
     {
         string[] parts = path.Split('\\', StringSplitOptions.RemoveEmptyEntries);
         if (parts is [_, "$Recycle.Bin", ..]) return (RiskLevel.Review, "Está en la Papelera: vacíala desde la pestaña Temporales.");
+        if (parts.Length == 2 && parts[1].Equals("hiberfil.sys", StringComparison.OrdinalIgnoreCase))
+            return (RiskLevel.Protected, "Guarda la hibernación y el inicio rápido de Windows: no lo borres a mano. Si no los usas, ejecuta tú «powercfg /h off» "
+                + "como administrador para recuperar el espacio; «powercfg /h on» lo deshace.");
         if (parts.Length == 2 && SystemFiles.Contains(parts[1], StringComparer.OrdinalIgnoreCase))
-            return (RiskLevel.Protected, "Windows lo usa para la memoria o la hibernación: no se debe borrar.");
+            return (RiskLevel.Protected, "Windows lo usa para la memoria: no se debe borrar.");
         if (parts.Skip(1).FirstOrDefault(SafetyRules.IsProtectedName) is { } name)
             return (RiskLevel.Protected, $"Es material protegido ({name}): perderías datos, proyectos o claves.");
         if (HasParentWith(path, ".git")) return (RiskLevel.Protected, "Está en un repositorio Git: podrías dañar el proyecto.");
