@@ -3,7 +3,6 @@
     <OutputType>WinExe</OutputType>
     <UseWPF>true</UseWPF>
     <AssemblyName>LiberaPC</AssemblyName>
-    <Version>1.1.0</Version>
     <ApplicationIcon>LiberaPC.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>

@@ -29,7 +29,7 @@ Cada elemento lleva una etiqueta y una frase que explica qué pasa si lo borras:
 
 Las cachés se borran definitivamente, sin pasar por la Papelera. Cierra antes los programas relacionados: lo que esté en uso se salta.
 
-Cada limpieza, real o simulada, se anota en `%LOCALAPPDATA%\LiberaPC\registros`.
+Cada limpieza, real o simulada, se anota en `%LOCALAPPDATA%\LiberaPC\registros`. Si la app falla, el detalle queda en `errores.txt`, en esa misma carpeta; no se envía a ninguna parte.
 
 ## Seguridad
 

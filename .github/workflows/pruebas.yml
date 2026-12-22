@@ -1,0 +1,23 @@
+name: Pruebas
+
+on: [push, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    env:
+      # La carpeta temporal del servidor usa un nombre corto (RUNNER~1), y LiberaPC compara rutas reales.
+      TEMP: ${{ github.workspace }}\..\temporal
+      TMP: ${{ github.workspace }}\..\temporal
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: New-Item -ItemType Directory -Force $env:TEMP
+      - run: dotnet test
+      - run: dotnet publish src/LiberaPC.App -o publish
