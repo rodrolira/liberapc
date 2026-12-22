@@ -36,7 +36,7 @@ internal static partial class DockerScanner
             Info("Contenedores", RiskLevel.Protected, "Perderías lo que guarden dentro; adminístralos desde Docker Desktop."),
             Info("Volúmenes", RiskLevel.Protected, "Perderías los datos de tus bases de datos y servicios. LiberaPC nunca los borra."),
             Info("Disco virtual (docker_data.vhdx)", RiskLevel.Protected,
-                "Contiene todo lo anterior: borrarlo destruiría tus datos de Docker. LiberaPC nunca lo borra."),
+                "Contiene tus imágenes, contenedores y volúmenes: borrarlo destruiría tus datos de Docker. LiberaPC nunca lo borra."),
         ];
     }
 

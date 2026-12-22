@@ -21,6 +21,10 @@ public sealed class CleanupService(string logFolder, IToolRunner tools, Func<lon
     public static string DefaultLogFolder { get; } =
         Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LiberaPC", "registros");
 
+    public string LogFolder => logFolder;
+
+    public CleanupHistory ReadHistory() => CleanupLog.ReadHistory(logFolder);
+
     public static CleanupService ForThisPc() => new(DefaultLogFolder,
         new ToolRunner(), RecycleBin.GetSize, RecycleBin.Empty);
 

@@ -12,6 +12,7 @@ public sealed class ResultRow(ScanResult result, Action onSelectionChanged) : Ob
     public string Name => Result.Target.Name;
     public RiskLevel Risk => Result.Target.Risk;
     public string Consequence => Result.Target.Consequence;
+    public long Bytes => Result.RecoverableBytes;
     public string Size => Result.Note is null ? SizeText.Format(Result.RecoverableBytes) : "—";
     public string? Note => Result.Note;
     public bool CanSelect => Result.CanClean;

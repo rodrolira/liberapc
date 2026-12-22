@@ -6,9 +6,9 @@ Aplicación para Windows 10 y 11 que analiza el disco y ayuda a liberar espacio 
 
 | Pestaña | Contenido |
 |---|---|
-| Resumen | Espacio total, usado, libre y recuperable |
-| Temporales | Archivos temporales de más de 3 días, informes de errores y Papelera |
-| Desarrollo | Cachés de npm, pnpm, pip, uv, NuGet y Gradle, y versiones antiguas de Playwright |
+| Resumen | Espacio de tus discos, lo recuperable, el historial y todos los elementos juntos para limpiarlos de una vez |
+| Temporales | Archivos temporales de más de 3 días, informes de errores, Papelera, sombreadores de NVIDIA y DirectX, y caché de Discord |
+| Desarrollo | Cachés de npm, pnpm, pip, uv, NuGet, Gradle, VS Code, Electron y node-gyp, versiones antiguas de Playwright, navegadores de Puppeteer y modelos de Hugging Face |
 | Docker | Uso real frente al tamaño del disco virtual, caché de compilación y guía para compactar |
 | Claude | Tamaño de cada carpeta; solo permite limpiar cachés y registros |
 | Programas | Tamaño, fecha de instalación, último inicio registrado y desinstalador oficial |
@@ -23,13 +23,13 @@ Cada elemento lleva una etiqueta y una frase que explica qué pasa si lo borras:
 ## Cómo se usa
 
 1. Abre `LiberaPC.exe` y pulsa **Analizar**. Solo lee. En **Programas** y **Archivos grandes**, usa el botón de búsqueda de la propia pestaña.
-2. Entra en una pestaña y marca lo que quieras limpiar.
+2. Marca lo que quieras limpiar, en **Resumen** o en cada pestaña. **Seleccionar lo seguro** marca solo los elementos con la etiqueta SEGURO.
 3. Pulsa **Simular limpieza**. El modo simulación está activado por defecto y no borra nada.
 4. Si estás conforme, desactiva la simulación y pulsa **Borrar selección…**. Verás un resumen y tendrás que confirmarlo.
 
 Las cachés se borran definitivamente, sin pasar por la Papelera. Cierra antes los programas relacionados: lo que esté en uso se salta.
 
-Cada limpieza, real o simulada, se anota en `%LOCALAPPDATA%\LiberaPC\registros`.
+Cada limpieza, real o simulada, se anota en `%LOCALAPPDATA%\LiberaPC\registros`. Si la app falla, el detalle queda en `errores.txt`, en esa misma carpeta; no se envía a ninguna parte.
 
 ## Seguridad
 
@@ -64,3 +64,7 @@ dotnet publish src/LiberaPC.App -o publish
 ```
 
 Es un solo archivo y necesita [.NET Desktop Runtime 10](https://dotnet.microsoft.com/download/dotnet/10.0) (x64).
+
+## Licencia
+
+[MIT](LICENSE).
