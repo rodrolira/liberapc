@@ -5,8 +5,9 @@ using LiberaPC.Core.Scanning;
 namespace LiberaPC.Core.Cleaning;
 
 /// <param name="Detail">Frase para el usuario sobre lo que ocurrió.</param>
+/// <param name="ToolOutput">Respuesta de la herramienta cuando falla; solo va al registro.</param>
 public sealed record CleanupOutcome(ScanTarget Target, bool Simulated, bool Succeeded, long FreedBytes, string Detail,
-    IReadOnlyList<SkippedItem> Skipped);
+    IReadOnlyList<SkippedItem> Skipped, string? ToolOutput = null);
 
 public sealed record CleanupReport(bool Simulated, bool Cancelled, IReadOnlyList<CleanupOutcome> Outcomes,
     string LogPath, bool LogHasGaps)
@@ -17,6 +18,9 @@ public sealed record CleanupReport(bool Simulated, bool Cancelled, IReadOnlyList
 public sealed class CleanupService(string logFolder, IToolRunner tools, Func<long> recycleBinSize, Action emptyRecycleBin)
 {
     private static readonly IReadOnlyList<SkippedItem> NoSkipped = [];
+    /// <summary>Así lo dicen uv, npm y Windows, en inglés y en español.</summary>
+    private static readonly string[] InUseTexts =
+        ["in-use", "in use", "EBUSY", "being used by another process", "siendo utilizado por otro proceso", "está siendo usado"];
 
     public static string DefaultLogFolder { get; } =
         Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LiberaPC", "registros");
@@ -121,7 +125,7 @@ public sealed class CleanupService(string logFolder, IToolRunner tools, Func<lon
         ToolResult run = await tools.RunAsync(executable, command, cancel);
         return run.ExitCode == 0
             ? outcome(true, 0, "Caché vaciada dentro de Docker. Para recuperar el espacio en Windows, sigue la guía de compactación.")
-            : outcome(false, 0, $"Docker terminó con el error {run.ExitCode}: {run.Output}");
+            : outcome(false, 0, $"Docker terminó con el error {run.ExitCode}. El detalle está en el registro.") with { ToolOutput = run.Output };
     }
 
     /// <summary>Entre el análisis y el borrado se pudo instalar un proyecto que necesita ese navegador.</summary>
@@ -148,7 +152,7 @@ public sealed class CleanupService(string logFolder, IToolRunner tools, Func<lon
         ToolResult run = await tools.RunAsync(executable, command, cancel);
         string detail = run.ExitCode == 0
             ? $"Ejecutado: {command}"
-            : $"«{command}» terminó con el error {run.ExitCode}: {run.Output}";
+            : ExplainFailure(command.Tool, run);
         long freed = 0;
         try
         {
@@ -160,6 +164,14 @@ public sealed class CleanupService(string logFolder, IToolRunner tools, Func<lon
             // El comando ya terminó: su resultado vale aunque no se pueda medir.
             detail += " No se pudo medir cuánto liberó.";
         }
-        return outcome(run.ExitCode == 0, freed, detail);
+        return outcome(run.ExitCode == 0, freed, detail) with
+        {
+            ToolOutput = run.ExitCode == 0 ? null : $"{command}{Environment.NewLine}{run.Output}",
+        };
     }
+
+    private static string ExplainFailure(string tool, ToolResult run) =>
+        InUseTexts.Any(text => run.Output.Contains(text, StringComparison.OrdinalIgnoreCase))
+            ? $"Otro programa está usando «{tool}». Cierra los que lo usen, como editores o servidores MCP, e inténtalo de nuevo."
+            : $"«{tool}» terminó con el error {run.ExitCode}. El detalle está en el registro.";
 }

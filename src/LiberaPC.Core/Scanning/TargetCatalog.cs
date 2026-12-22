@@ -38,6 +38,11 @@ public static class TargetCatalog
 
         return
         [
+            // El primero porque suele tener más archivos que nadie: al final, alargaría el análisis él solo.
+            Official("uv", Local(@"uv\cache"), RiskLevel.Safe,
+                "uv volverá a descargar los paquetes; tus entornos ya creados siguen funcionando.",
+                new("uv", ["cache", "clean", "--cache-dir", Local(@"uv\cache")], Env("UV_LOCK_TIMEOUT", UvLockSeconds))),
+
             new(Temporary, "Archivos temporales", folders.Temp, RiskLevel.Safe,
                 "Se borran restos de programas con más de 3 días; lo reciente y lo que esté en uso se conserva.",
                 MinAge: TempMinAge),
@@ -66,9 +71,6 @@ public static class TargetCatalog
             Official("pip", Local(@"pip\Cache"), RiskLevel.Safe,
                 "pip volverá a descargar los paquetes cuando los necesite.",
                 new("py", ["-m", "pip", "cache", "purge", "--cache-dir", Local(@"pip\Cache")])),
-            Official("uv", Local(@"uv\cache"), RiskLevel.Safe,
-                "uv volverá a descargar los paquetes; tus entornos ya creados siguen funcionando.",
-                new("uv", ["cache", "clean", "--cache-dir", Local(@"uv\cache")], Env("UV_LOCK_TIMEOUT", UvLockSeconds))),
             Official("NuGet: descargas", Local(@"NuGet\v3-cache"), RiskLevel.Safe,
                 "NuGet volverá a consultar y descargar lo que necesite.",
                 new("dotnet", ["nuget", "locals", "http-cache", "--clear"], Env("NUGET_HTTP_CACHE_PATH", Local(@"NuGet\v3-cache")))),

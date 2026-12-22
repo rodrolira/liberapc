@@ -54,6 +54,20 @@ public sealed class DiskScannerTests
     }
 
     [TestMethod]
+    public async Task MideCarpetasConNombresQueWindowsCambiaria()
+    {
+        _folder.File(@"cache\a\b\c\hondo.bin", 700);
+        string odd = @"\\?\" + _folder.At(@"cache\acaba en punto.");
+        Directory.CreateDirectory(odd);
+        try
+        {
+            File.WriteAllBytes(odd + @"\a.bin", new byte[300]);
+            Assert.AreEqual(1000, (await Scan(Target(_folder.At("cache"), CleanMethod.OfficialCommand))).Single().RecoverableBytes);
+        }
+        finally { Directory.Delete(odd, recursive: true); }
+    }
+
+    [TestMethod]
     public async Task ElComandoOficialTampocoPrometeLoCompartido()
     {
         string used = _folder.File(@"cache\usado.bin", 1000);

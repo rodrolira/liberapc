@@ -66,6 +66,7 @@ internal sealed class CleanupLog : IDisposable
     {
         string verb = outcome.Simulated ? "Se borraría" : "Borrado";
         Write($"{outcome.FreedBytes:N0} bytes. {outcome.Detail}");
+        if (outcome.ToolOutput is { } output) Write(output);
         // De una vez: con decenas de miles de líneas, vaciar en cada una sería lento.
         Write(string.Join(Environment.NewLine, processed.Select(i => $"{verb}: {i.Path}")
             .Concat(outcome.Skipped.Select(s => $"Saltado ({s.Reason}): {s.Path}"))));

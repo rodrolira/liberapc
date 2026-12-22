@@ -87,6 +87,24 @@ public sealed class CleanupServiceTests
     }
 
     [TestMethod]
+    [DataRow("Cache is currently in-use, waiting for other uv processes to finish", "Otro programa está usando")]
+    [DataRow("npm error code EBUSY", "Otro programa está usando")]
+    [DataRow("fallo raro", "terminó con el error 2")]
+    public async Task ExplicaElFalloDeLaHerramientaYGuardaSuRespuesta(string output, string expected)
+    {
+        _folder.File(@"cache\a.tmp", 100);
+        var tools = new FakeTools { OnRun = () => new ToolResult(2, output) };
+
+        CleanupReport report = await Service(tools).CleanAsync([await Scan(Target(CleanMethod.OfficialCommand))], simulate: false, confirmed: true);
+
+        CleanupOutcome outcome = report.Outcomes.Single();
+        Assert.IsFalse(outcome.Succeeded);
+        StringAssert.Contains(outcome.Detail, expected);
+        Assert.DoesNotContain(output, outcome.Detail);
+        StringAssert.Contains(File.ReadAllText(report.LogPath), output);
+    }
+
+    [TestMethod]
     public async Task LaLimpiezaRealExigeConfirmacion()
     {
         string file = _folder.File(@"cache\a.tmp");
@@ -141,7 +159,7 @@ public sealed class CleanupServiceTests
 
         Assert.AreEqual(1000, outcome.FreedBytes);
         Assert.IsFalse(outcome.Succeeded);
-        StringAssert.Contains(outcome.Detail, "archivo ocupado");
+        StringAssert.Contains(outcome.ToolOutput, "archivo ocupado");
     }
 
     [TestMethod]
